@@ -1133,24 +1133,11 @@
         <div class="settings-group">
           <h4>Firebase Cloud Sync</h4>
           <div class="setting-row" style="display:block;">
-            <div class="setting-label">Connect this device to Firebase</div>
-            <div class="setting-desc">Connect once on this device. The connection details are saved here and reused automatically when you reopen the app.</div>
-            <div id="firebaseStatus" class="setting-desc" style="margin:10px 0;color:var(--text-secondary);">Not connected</div>
-            <div style="display:grid;gap:9px;margin-top:12px;">
-              <label for="fbConfigPaste" class="setting-desc" style="font-weight:600;">Paste your complete Firebase config here (all at once)</label>
-              <textarea id="fbConfigPaste" rows="11" spellcheck="false" autocomplete="off" placeholder='const firebaseConfig = {
-  apiKey: "...",
-  authDomain: "...",
-  projectId: "...",
-  storageBucket: "...",
-  messagingSenderId: "...",
-  appId: "...",
-  measurementId: "..."
-};' style="width:100%;min-height:190px;resize:vertical;text-align:left;font-family:monospace;font-size:12px;line-height:1.5;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);"></textarea>
-              <button class="btn btn-primary" id="firebaseConnectBtn" type="button">Connect & Save on This Device</button>
-              <button class="btn btn-secondary" id="firebaseDisconnectBtn" type="button">Disconnect This Device</button>
-            </div>
-            <p class="setting-desc" style="margin-top:10px;line-height:1.6;">Requires Firebase Authentication → Anonymous sign-in enabled and Cloud Firestore created. Use authenticated-user-only Firestore rules. Your savings data will sync to this Firebase project.</p>
+            <div class="setting-label">Firebase is permanently connected</div>
+            <div class="setting-desc">This app is built-in connected to your Firebase project. It connects automatically every time you open it.</div>
+            <div id="firebaseStatus" class="setting-desc" style="margin:10px 0;color:var(--text-secondary);">Connecting…</div>
+            <button class="btn btn-primary" id="firebaseConnectBtn" type="button">Reconnect &amp; Sync Now</button>
+            <p class="setting-desc" style="margin-top:10px;line-height:1.6;">Requires Firebase Authentication → Anonymous sign-in enabled and Cloud Firestore created.</p>
           </div>
         </div>
 
@@ -1242,6 +1229,17 @@
     let cloudSyncBusy = false;
     let cloudSyncTimer = null;
     const FIREBASE_CONFIG_KEY = 'myDaily400FirebaseConfig';
+    // Permanent Firebase connection (built into the app).
+    const firebaseConfig = {
+      apiKey: "AIzaSyAl-3rpo5gsbxNKK8bJACuhSnvYwG9gTvk",
+      authDomain: "pdw-workshop.firebaseapp.com",
+      databaseURL: "https://pdw-workshop-default-rtdb.firebaseio.com",
+      projectId: "pdw-workshop",
+      storageBucket: "pdw-workshop.firebasestorage.app",
+      messagingSenderId: "645855425136",
+      appId: "1:645855425136:web:1884d9fdaad3328a563ab5",
+      measurementId: "G-8S418NVYDP"
+    };
     const DEVICE_ID_KEY = 'myDaily400DeviceId';
 
     // A stable ID is generated once and retained in this browser on this device.
@@ -1261,38 +1259,13 @@
       el.style.color = isConnected ? 'var(--success)' : 'var(--text-secondary)';
     }
 
-    function readFirebaseConfig() {
-      const source = document.getElementById('fbConfigPaste').value.trim();
-      if (!source) return {};
-      // Accept either the complete Firebase setup snippet or just the firebaseConfig object.
-      const configMatch = source.match(/(?:const|let|var)\s+firebaseConfig\s*=\s*(\{[\s\S]*?\})\s*;?/i);
-      const objectText = configMatch ? configMatch[1] : (source.match(/\{[\s\S]*\}/) || [])[0];
-      if (!objectText) throw new Error('Could not find the firebaseConfig object. Paste the complete Firebase config snippet.');
-      const config = {};
-      const fieldPattern = /(?:["']?)(apiKey|authDomain|projectId|storageBucket|messagingSenderId|appId|measurementId)(?:["']?)\s*:\s*["']([^"']*)["']/g;
-      let match;
-      while ((match = fieldPattern.exec(objectText)) !== null) config[match[1]] = match[2].trim();
-      return config;
-    }
-
     function validFirebaseConfig(c) {
       return !!(c.apiKey && c.authDomain && c.projectId && c.appId);
     }
 
-    function showSavedFirebaseConfig() {
-      try {
-        const c = JSON.parse(localStorage.getItem(FIREBASE_CONFIG_KEY) || 'null');
-        if (!c) return;
-        document.getElementById('fbConfigPaste').value = 'const firebaseConfig = ' + JSON.stringify(c, null, 2) + ';'; 
-        setFirebaseStatus('Saved on this device. Checking Firebase connection…');
-      } catch (e) {
-        console.warn('Could not read saved Firebase config', e);
-      }
-    }
-
     async function startFirebaseConnection(config, isAutoConnect = false) {
       if (!validFirebaseConfig(config)) {
-        setFirebaseStatus('Please fill in all four Firebase configuration fields.');
+        setFirebaseStatus('Firebase configuration is incomplete.');
         showToast('Complete all Firebase fields');
         return false;
       }
@@ -1339,15 +1312,12 @@
     }
 
     async function autoConnectFirebase() {
-      const raw = localStorage.getItem(FIREBASE_CONFIG_KEY);
-      if (!raw) return;
       try {
-        const config = JSON.parse(raw);
-        showSavedFirebaseConfig();
-        await startFirebaseConnection(config, true);
+        setFirebaseStatus('Connecting to Firebase…');
+        await startFirebaseConnection(firebaseConfig, true);
       } catch (e) {
         console.error('Firebase auto-connect failed:', e);
-        setFirebaseStatus('Auto-connect failed. Check Firebase settings.');
+        setFirebaseStatus('Auto-connect failed. Check internet / Firebase settings.');
       }
     }
 
@@ -2204,38 +2174,9 @@
         });
       });
 
-      // Firebase: save config locally and connect. It will auto-connect on later visits.
+      // Firebase: manual reconnect (auto-connect already runs on startup).
       document.getElementById('firebaseConnectBtn').addEventListener('click', async () => {
-        let config;
-        try {
-          config = readFirebaseConfig();
-        } catch (err) {
-          setFirebaseStatus(err.message || 'Invalid Firebase config.');
-          showToast('Could not read Firebase config');
-          return;
-        }
-        if (!validFirebaseConfig(config)) {
-          setFirebaseStatus('Paste a valid Firebase config containing apiKey, authDomain, projectId and appId.');
-          showToast('Paste the complete Firebase config');
-          return;
-        }
-        localStorage.setItem(FIREBASE_CONFIG_KEY, JSON.stringify(config));
-        await startFirebaseConnection(config, false);
-      });
-
-      document.getElementById('firebaseDisconnectBtn').addEventListener('click', async () => {
-        try {
-          if (firebaseAuth) await firebaseAuth.signOut();
-        } catch (e) {
-          console.warn('Firebase sign-out issue:', e);
-        }
-        firebaseApp = null;
-        firebaseAuth = null;
-        firebaseStore = null;
-        localStorage.removeItem(FIREBASE_CONFIG_KEY);
-        document.getElementById('fbConfigPaste').value = '';
-        setFirebaseStatus('Disconnected. Local savings data remains on this device.');
-        showToast('Firebase disconnected');
+        await startFirebaseConnection(firebaseConfig, false);
       });
 
       // Confirm modal
@@ -2296,7 +2237,6 @@
         calMonth = now.getMonth();
 
         bindEvents();
-        showSavedFirebaseConfig();
         updateUI();
         renderCalendar();
         await autoConnectFirebase();
