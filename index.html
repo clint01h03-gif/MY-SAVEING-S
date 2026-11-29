@@ -9,196 +9,1031 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
-    import { getFirestore, doc, getDoc, setDoc, collection, getDocs, deleteDoc, writeBatch } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyCOplhUv871FMbqMsrel2Ur-7Ujf_NrC34",
-      authDomain: "my-savings-e095a.firebaseapp.com",
-      projectId: "my-savings-e095a",
-      storageBucket: "my-savings-e095a.firebasestorage.app",
-      messagingSenderId: "691272443085",
-      appId: "1:691272443085:web:3866f74c2f3d54a45fb584",
-      measurementId: "G-GHMD84P0T8"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const db = getFirestore(app);
-    window.firebaseApp = { auth, db, signInAnonymously, onAuthStateChanged, doc, getDoc, setDoc, collection, getDocs, deleteDoc, writeBatch };
-  </script>
   <style>
-    :root{--bg:#e8f5ef;--bg-secondary:#f0faf5;--card:#fff;--primary:#1a5c3a;--primary-light:#2d7a52;--primary-dark:#0f3d26;--accent:#c9a227;--accent-soft:#f5e9c0;--text:#0d2b1c;--text-secondary:#4a6b5a;--text-muted:#7a9a88;--border:#d4e8dc;--success:#1a8f4a;--warning:#d4a017;--danger:#c0392b;--gold:#c9a227;--shadow:0 4px 24px rgba(26,92,58,.08);--shadow-lg:0 12px 40px rgba(26,92,58,.12);--radius:16px;--radius-sm:10px;--transition:.22s cubic-bezier(.4,0,.2,1)}
-    [data-theme=dark]{--bg:#0c1a14;--bg-secondary:#12251c;--card:#162b22;--primary:#3dbf7a;--primary-light:#4fd68c;--primary-dark:#2a9a5e;--accent:#e0b83a;--accent-soft:#3d3420;--text:#e8f5ef;--text-secondary:#a8c4b4;--text-muted:#6b8f7c;--border:#243d32;--success:#3dbf7a;--warning:#e0b83a;--danger:#e74c3c;--gold:#e0b83a;--shadow:0 4px 24px rgba(0,0,0,.35);--shadow-lg:0 12px 40px rgba(0,0,0,.45)}
-    *{margin:0;padding:0;box-sizing:border-box}html{font-size:16px;-webkit-tap-highlight-color:transparent}
-    body{font-family:Inter,-apple-system,BlinkMacSystemFont,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;line-height:1.5;transition:background var(--transition),color var(--transition)}
-    h1,h2,h3,h4,.brand{font-family:'Plus Jakarta Sans',sans-serif}
-    .app{max-width:1100px;margin:0 auto;padding:0 16px 100px}
-    header{display:flex;align-items:center;justify-content:space-between;padding:20px 0 16px;position:sticky;top:0;background:var(--bg);z-index:100;border-bottom:1px solid transparent;transition:border-color var(--transition)}
-    header.scrolled{border-bottom-color:var(--border)}
-    .brand{display:flex;align-items:center;gap:12px}
-    .brand-icon{width:42px;height:42px;background:linear-gradient(145deg,var(--primary),var(--primary-dark));border-radius:12px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:15px;letter-spacing:-.5px;box-shadow:0 4px 12px rgba(26,92,58,.25)}
-    .brand-text h1{font-size:1.15rem;font-weight:800;letter-spacing:-.03em;color:var(--text)}
-    .brand-text span{font-size:.7rem;color:var(--text-muted);font-weight:500}
-    .header-actions{display:flex;gap:8px;align-items:center}
-    .sync-badge{font-size:.65rem;font-weight:600;padding:4px 10px;border-radius:20px;background:var(--bg-secondary);color:var(--text-muted);border:1px solid var(--border);display:flex;align-items:center;gap:5px}
-    .sync-badge.online{color:var(--success);border-color:rgba(26,143,74,.3)}
-    .sync-badge .dot{width:6px;height:6px;border-radius:50%;background:currentColor}
-    .icon-btn{width:40px;height:40px;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--text-secondary);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all var(--transition)}
-    .icon-btn:hover{background:var(--bg-secondary);color:var(--primary);border-color:var(--primary)}
-    .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--border);padding:20px;transition:box-shadow var(--transition)}
-    .card:hover{box-shadow:var(--shadow-lg)}
-    .dashboard{display:grid;grid-template-columns:1fr;gap:16px;margin-bottom:20px}
-    @media(min-width:720px){.dashboard{grid-template-columns:1.1fr 1fr}}
-    .hero-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px}
-    .hero-header h2{font-size:.8rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em}
-    .date-badge{font-size:.75rem;background:var(--bg-secondary);color:var(--text-secondary);padding:4px 10px;border-radius:20px;font-weight:500}
-    .target-display{text-align:center;margin-bottom:24px}
-    .target-label{font-size:.8rem;color:var(--text-muted);margin-bottom:4px}
-    .target-value{font-family:'Plus Jakarta Sans',sans-serif;font-size:2.6rem;font-weight:800;letter-spacing:-.04em;color:var(--primary);line-height:1.1}
-    .target-value span{font-size:1.1rem;font-weight:600;color:var(--text-muted);margin-right:4px}
-    .progress-ring-wrap{display:flex;justify-content:center;margin:8px 0 20px;position:relative}
-    .progress-ring{width:160px;height:160px}
-    .progress-ring svg{transform:rotate(-90deg)}
-    .progress-ring circle{fill:none;stroke-width:10;stroke-linecap:round}
-    .ring-bg{stroke:var(--border)}
-    .ring-progress{stroke:var(--primary);stroke-dasharray:440;stroke-dashoffset:440;transition:stroke-dashoffset .8s cubic-bezier(.4,0,.2,1)}
-    .ring-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center}
-    .ring-percent{font-family:'Plus Jakarta Sans',sans-serif;font-size:1.8rem;font-weight:800;color:var(--text);letter-spacing:-.03em}
-    .ring-label{font-size:.7rem;color:var(--text-muted);font-weight:500}
-    .today-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}
-    .stat-item{padding:10px 6px;background:var(--bg-secondary);border-radius:var(--radius-sm)}
-    .stat-item .label{font-size:.68rem;color:var(--text-muted);margin-bottom:2px;font-weight:500}
-    .stat-item .value{font-family:'Plus Jakarta Sans',sans-serif;font-size:1rem;font-weight:700;color:var(--text)}
-    .stat-item.pending .value{color:var(--danger)}.stat-item.extra .value{color:var(--gold)}.stat-item.saved .value{color:var(--success)}
-    .overview-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-    .ov-card{padding:16px;border-radius:var(--radius-sm);background:var(--bg-secondary);border:1px solid var(--border)}
-    .ov-card .ov-label{font-size:.7rem;color:var(--text-muted);font-weight:500;margin-bottom:4px}
-    .ov-card .ov-value{font-family:'Plus Jakarta Sans',sans-serif;font-size:1.25rem;font-weight:700;letter-spacing:-.02em}
-    .ov-card.lifetime .ov-value{color:var(--primary)}.ov-card.streak .ov-value{color:var(--gold)}.ov-card.pending-total .ov-value{color:var(--danger)}.ov-card.extra-total .ov-value{color:var(--success)}
-    .section-title{font-size:.85rem;font-weight:700;color:var(--text);margin-bottom:12px;display:flex;align-items:center;gap:8px}
-    .section-title .badge{font-size:.65rem;background:var(--accent-soft);color:var(--accent);padding:2px 8px;border-radius:10px;font-weight:600}
-    .denoms{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
-    @media(min-width:480px){.denoms{grid-template-columns:repeat(6,1fr)}}
-    .denom-btn{background:var(--card);border:1.5px solid var(--border);border-radius:var(--radius-sm);padding:14px 8px;cursor:pointer;transition:all var(--transition);text-align:center;font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;font-size:.95rem;color:var(--text)}
-    .denom-btn:hover{border-color:var(--primary);background:var(--bg-secondary);transform:translateY(-2px);box-shadow:0 6px 16px rgba(26,92,58,.1)}
-    .denom-btn:active{transform:translateY(0) scale(.97)}
-    .denom-btn.custom{border-style:dashed;color:var(--primary)}
-    .denom-btn .rs{font-size:.65rem;color:var(--text-muted);font-weight:500;display:block;margin-bottom:2px}
-    .deposit-actions{display:flex;gap:10px;margin-top:12px}
-    .btn{flex:1;padding:12px 16px;border-radius:var(--radius-sm);border:none;font-family:Inter,sans-serif;font-weight:600;font-size:.85rem;cursor:pointer;transition:all var(--transition);display:flex;align-items:center;justify-content:center;gap:6px}
-    .btn-secondary{background:var(--bg-secondary);color:var(--text-secondary);border:1px solid var(--border)}
-    .btn-secondary:hover{background:var(--border);color:var(--text)}
-    .btn-danger{background:rgba(192,57,43,.1);color:var(--danger);border:1px solid rgba(192,57,43,.2)}
-    .btn-danger:hover{background:rgba(192,57,43,.18)}
-    .btn-primary{background:var(--primary);color:#fff}.btn-primary:hover{background:var(--primary-light)}
-    .nav-tabs{display:flex;gap:4px;background:var(--bg-secondary);padding:4px;border-radius:14px;margin:24px 0 16px;border:1px solid var(--border)}
-    .nav-tab{flex:1;padding:10px 8px;border:none;background:transparent;border-radius:10px;font-family:Inter,sans-serif;font-weight:600;font-size:.8rem;color:var(--text-muted);cursor:pointer;transition:all var(--transition)}
-    .nav-tab.active{background:var(--card);color:var(--primary);box-shadow:0 2px 8px rgba(26,92,58,.1)}
-    .tab-panel{display:none}.tab-panel.active{display:block;animation:fadeIn .25s ease}
-    @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
-    .calendar-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
-    .calendar-header h3{font-size:1rem;font-weight:700}
-    .cal-nav{display:flex;gap:6px}
-    .cal-nav button{width:32px;height:32px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--text-secondary);cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;transition:all var(--transition)}
-    .cal-nav button:hover{border-color:var(--primary);color:var(--primary)}
-    .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
-    .cal-day-name{text-align:center;font-size:.65rem;font-weight:600;color:var(--text-muted);padding:6px 0;text-transform:uppercase}
-    .cal-day{aspect-ratio:1;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:.8rem;font-weight:600;cursor:pointer;transition:all var(--transition);border:1.5px solid transparent;background:var(--bg-secondary);color:var(--text-secondary)}
-    .cal-day:hover:not(.empty){border-color:var(--primary);transform:scale(1.05)}
-    .cal-day.empty{background:transparent;cursor:default}
-    .cal-day.today{border-color:var(--primary);font-weight:800}
-    .cal-day.completed{background:rgba(26,143,74,.15);color:var(--success)}
-    .cal-day.partial{background:rgba(212,160,23,.15);color:var(--warning)}
-    .cal-day.none{background:rgba(192,57,43,.12);color:var(--danger)}
-    .cal-day.extra{background:rgba(201,162,39,.2);color:var(--gold)}
-    .cal-day .dot{width:4px;height:4px;border-radius:50%;background:currentColor;margin-top:2px}
-    .day-detail{margin-top:16px;padding:16px;background:var(--bg-secondary);border-radius:var(--radius-sm);border:1px solid var(--border)}
-    .day-detail h4{font-size:.9rem;margin-bottom:10px}
-    .deposit-list{list-style:none;margin:10px 0}
-    .deposit-list li{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:.85rem}
-    .deposit-list li:last-child{border-bottom:none}
-    .chart-wrap{position:relative;height:220px;margin-top:8px}
-    .report-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:16px}
-    @media(min-width:500px){.report-stats{grid-template-columns:repeat(4,1fr)}}
-    .report-stat{text-align:center;padding:14px 8px;background:var(--bg-secondary);border-radius:var(--radius-sm)}
-    .report-stat .rs-label{font-size:.68rem;color:var(--text-muted);margin-bottom:2px}
-    .report-stat .rs-value{font-family:'Plus Jakarta Sans',sans-serif;font-size:1.1rem;font-weight:700}
-    .settings-group{margin-bottom:20px}
-    .settings-group h4{font-size:.8rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px}
-    .setting-row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--border)}
-    .setting-row:last-child{border-bottom:none}
-    .setting-label{font-size:.9rem;font-weight:500}.setting-desc{font-size:.75rem;color:var(--text-muted)}
-    .toggle{width:48px;height:28px;background:var(--border);border-radius:14px;position:relative;cursor:pointer;transition:background var(--transition)}
-    .toggle.on{background:var(--primary)}
-    .toggle::after{content:'';position:absolute;width:22px;height:22px;background:#fff;border-radius:50%;top:3px;left:3px;transition:transform var(--transition);box-shadow:0 2px 4px rgba(0,0,0,.2)}
-    .toggle.on::after{transform:translateX(20px)}
-    input[type=number]{width:100px;padding:8px 12px;border-radius:8px;border:1.5px solid var(--border);background:var(--bg-secondary);color:var(--text);font-family:Inter,sans-serif;font-size:.9rem;font-weight:600;text-align:right}
-    input[type=number]:focus{outline:none;border-color:var(--primary)}
-    .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);backdrop-filter:blur(4px);z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;visibility:hidden;transition:all .25s ease}
-    .modal-overlay.open{opacity:1;visibility:visible}
-    .modal{background:var(--card);border-radius:20px;padding:24px;width:100%;max-width:360px;box-shadow:var(--shadow-lg);transform:scale(.95) translateY(10px);transition:transform .25s ease}
-    .modal-overlay.open .modal{transform:scale(1) translateY(0)}
-    .modal h3{font-size:1.1rem;margin-bottom:8px}.modal p{font-size:.85rem;color:var(--text-secondary);margin-bottom:20px}
-    .modal-actions{display:flex;gap:10px}
-    .modal input[type=number]{width:100%;margin-bottom:16px;text-align:left;font-size:1.2rem;padding:12px 14px}
-    .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--primary-dark);color:#fff;padding:12px 20px;border-radius:12px;font-size:.85rem;font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,.25);z-index:2000;transition:transform .3s cubic-bezier(.4,0,.2,1);white-space:nowrap}
-    .toast.show{transform:translateX(-50%) translateY(0)}
-    .loading-overlay{position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;transition:opacity .4s ease}
-    .loading-overlay.hidden{opacity:0;pointer-events:none}
-    .spinner{width:36px;height:36px;border:3px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:spin .8s linear infinite}
-    @keyframes spin{to{transform:rotate(360deg)}}
-    .footer-note{text-align:center;font-size:.7rem;color:var(--text-muted);margin-top:32px;padding-bottom:20px}
-    @media(max-width:480px){.target-value{font-size:2.2rem}.progress-ring{width:140px;height:140px}.ring-percent{font-size:1.5rem}}
-    ::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+    :root {
+      --bg: #e8f5ef;
+      --bg-secondary: #f0faf5;
+      --card: #ffffff;
+      --primary: #1a5c3a;
+      --primary-light: #2d7a52;
+      --primary-dark: #0f3d26;
+      --accent: #c9a227;
+      --accent-soft: #f5e9c0;
+      --text: #0d2b1c;
+      --text-secondary: #4a6b5a;
+      --text-muted: #7a9a88;
+      --border: #d4e8dc;
+      --success: #1a8f4a;
+      --warning: #d4a017;
+      --danger: #c0392b;
+      --gold: #c9a227;
+      --shadow: 0 4px 24px rgba(26, 92, 58, 0.08);
+      --shadow-lg: 0 12px 40px rgba(26, 92, 58, 0.12);
+      --radius: 16px;
+      --radius-sm: 10px;
+      --radius-xs: 8px;
+      --transition: 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0c1a14;
+      --bg-secondary: #12251c;
+      --card: #162b22;
+      --primary: #3dbf7a;
+      --primary-light: #4fd68c;
+      --primary-dark: #2a9a5e;
+      --accent: #e0b83a;
+      --accent-soft: #3d3420;
+      --text: #e8f5ef;
+      --text-secondary: #a8c4b4;
+      --text-muted: #6b8f7c;
+      --border: #243d32;
+      --success: #3dbf7a;
+      --warning: #e0b83a;
+      --danger: #e74c3c;
+      --gold: #e0b83a;
+      --shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
+      --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html {
+      font-size: 16px;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      transition: background var(--transition), color var(--transition);
+    }
+
+    h1, h2, h3, h4, .brand {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    /* ─── Layout ─── */
+    .app {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 16px 100px;
+    }
+
+    /* ─── Header ─── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 0 16px;
+      position: sticky;
+      top: 0;
+      background: var(--bg);
+      z-index: 100;
+      border-bottom: 1px solid transparent;
+      transition: border-color var(--transition);
+    }
+
+    header.scrolled {
+      border-bottom-color: var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      background: linear-gradient(145deg, var(--primary), var(--primary-dark));
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: -0.5px;
+      box-shadow: 0 4px 12px rgba(26, 92, 58, 0.25);
+    }
+
+    .brand-text h1 {
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--text);
+    }
+
+    .brand-text span {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      font-weight: 500;
+      letter-spacing: 0.02em;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all var(--transition);
+      font-size: 18px;
+    }
+
+    .icon-btn:hover {
+      background: var(--bg-secondary);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+
+    /* ─── Cards ─── */
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      padding: 20px;
+      transition: box-shadow var(--transition), transform var(--transition);
+    }
+
+    .card:hover {
+      box-shadow: var(--shadow-lg);
+    }
+
+    /* ─── Dashboard Grid ─── */
+    .dashboard {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    @media (min-width: 720px) {
+      .dashboard {
+        grid-template-columns: 1.1fr 1fr;
+      }
+    }
+
+    /* ─── Hero / Today Card ─── */
+    .hero-card {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 20px;
+    }
+
+    .hero-header h2 {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .date-badge {
+      font-size: 0.75rem;
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-weight: 500;
+    }
+
+    .target-display {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .target-label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .target-value {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 2.6rem;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      color: var(--primary);
+      line-height: 1.1;
+    }
+
+    .target-value span {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-right: 4px;
+    }
+
+    /* Progress Ring */
+    .progress-ring-wrap {
+      display: flex;
+      justify-content: center;
+      margin: 8px 0 20px;
+      position: relative;
+    }
+
+    .progress-ring {
+      width: 160px;
+      height: 160px;
+    }
+
+    .progress-ring svg {
+      transform: rotate(-90deg);
+    }
+
+    .progress-ring circle {
+      fill: none;
+      stroke-width: 10;
+      stroke-linecap: round;
+    }
+
+    .ring-bg {
+      stroke: var(--border);
+    }
+
+    .ring-progress {
+      stroke: var(--primary);
+      stroke-dasharray: 440;
+      stroke-dashoffset: 440;
+      transition: stroke-dashoffset 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .ring-center {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+    }
+
+    .ring-percent {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.03em;
+    }
+
+    .ring-label {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    /* Stats row under ring */
+    .today-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      text-align: center;
+    }
+
+    .stat-item {
+      padding: 10px 6px;
+      background: var(--bg-secondary);
+      border-radius: var(--radius-sm);
+    }
+
+    .stat-item .label {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+      font-weight: 500;
+    }
+
+    .stat-item .value {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .stat-item.pending .value { color: var(--danger); }
+    .stat-item.extra .value { color: var(--gold); }
+    .stat-item.saved .value { color: var(--success); }
+
+    /* ─── Overview Cards ─── */
+    .overview-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .ov-card {
+      padding: 16px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+    }
+
+    .ov-card .ov-label {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+
+    .ov-card .ov-value {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .ov-card.lifetime .ov-value { color: var(--primary); }
+    .ov-card.streak .ov-value { color: var(--gold); }
+    .ov-card.pending-total .ov-value { color: var(--danger); }
+    .ov-card.extra-total .ov-value { color: var(--success); }
+
+    /* ─── Deposit Section ─── */
+    .section-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-title .badge {
+      font-size: 0.65rem;
+      background: var(--accent-soft);
+      color: var(--accent);
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-weight: 600;
+    }
+
+    .denoms {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    @media (min-width: 480px) {
+      .denoms {
+        grid-template-columns: repeat(6, 1fr);
+      }
+    }
+
+    .denom-btn {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 8px;
+      cursor: pointer;
+      transition: all var(--transition);
+      text-align: center;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--text);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .denom-btn:hover {
+      border-color: var(--primary);
+      background: var(--bg-secondary);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(26, 92, 58, 0.1);
+    }
+
+    .denom-btn:active {
+      transform: translateY(0) scale(0.97);
+    }
+
+    .denom-btn.custom {
+      border-style: dashed;
+      color: var(--primary);
+    }
+
+    .denom-btn .rs {
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      font-weight: 500;
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    /* Deposit actions */
+    .deposit-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      border: none;
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all var(--transition);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-secondary {
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: var(--border);
+      color: var(--text);
+    }
+
+    .btn-danger {
+      background: rgba(192, 57, 43, 0.1);
+      color: var(--danger);
+      border: 1px solid rgba(192, 57, 43, 0.2);
+    }
+
+    .btn-danger:hover {
+      background: rgba(192, 57, 43, 0.18);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-light);
+    }
+
+    /* ─── Tabs / Navigation ─── */
+    .nav-tabs {
+      display: flex;
+      gap: 4px;
+      background: var(--bg-secondary);
+      padding: 4px;
+      border-radius: 14px;
+      margin: 24px 0 16px;
+      border: 1px solid var(--border);
+    }
+
+    .nav-tab {
+      flex: 1;
+      padding: 10px 8px;
+      border: none;
+      background: transparent;
+      border-radius: 10px;
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+
+    .nav-tab.active {
+      background: var(--card);
+      color: var(--primary);
+      box-shadow: 0 2px 8px rgba(26, 92, 58, 0.1);
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+      animation: fadeIn 0.25s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ─── Calendar ─── */
+    .calendar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .calendar-header h3 {
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .cal-nav {
+      display: flex;
+      gap: 6px;
+    }
+
+    .cal-nav button {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all var(--transition);
+    }
+
+    .cal-nav button:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+    }
+
+    .cal-day-name {
+      text-align: center;
+      font-size: 0.65rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding: 6px 0;
+      text-transform: uppercase;
+    }
+
+    .cal-day {
+      aspect-ratio: 1;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all var(--transition);
+      border: 1.5px solid transparent;
+      position: relative;
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+    }
+
+    .cal-day:hover:not(.empty) {
+      border-color: var(--primary);
+      transform: scale(1.05);
+    }
+
+    .cal-day.empty {
+      background: transparent;
+      cursor: default;
+    }
+
+    .cal-day.today {
+      border-color: var(--primary);
+      font-weight: 800;
+    }
+
+    .cal-day.completed {
+      background: rgba(26, 143, 74, 0.15);
+      color: var(--success);
+    }
+
+    .cal-day.partial {
+      background: rgba(212, 160, 23, 0.15);
+      color: var(--warning);
+    }
+
+    .cal-day.none {
+      background: rgba(192, 57, 43, 0.12);
+      color: var(--danger);
+    }
+
+    .cal-day.extra {
+      background: rgba(201, 162, 39, 0.2);
+      color: var(--gold);
+    }
+
+    .cal-day .dot {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: currentColor;
+      margin-top: 2px;
+    }
+
+    /* Day detail modal content */
+    .day-detail {
+      margin-top: 16px;
+      padding: 16px;
+      background: var(--bg-secondary);
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+    }
+
+    .day-detail h4 {
+      font-size: 0.9rem;
+      margin-bottom: 10px;
+    }
+
+    .deposit-list {
+      list-style: none;
+      margin: 10px 0;
+    }
+
+    .deposit-list li {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.85rem;
+    }
+
+    .deposit-list li:last-child {
+      border-bottom: none;
+    }
+
+    /* ─── Charts ─── */
+    .chart-wrap {
+      position: relative;
+      height: 220px;
+      margin-top: 8px;
+    }
+
+    /* ─── History / Reports ─── */
+    .report-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    @media (min-width: 500px) {
+      .report-stats {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .report-stat {
+      text-align: center;
+      padding: 14px 8px;
+      background: var(--bg-secondary);
+      border-radius: var(--radius-sm);
+    }
+
+    .report-stat .rs-label {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .report-stat .rs-value {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    /* ─── Settings ─── */
+    .settings-group {
+      margin-bottom: 20px;
+    }
+
+    .settings-group h4 {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 10px;
+    }
+
+    .setting-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .setting-row:last-child {
+      border-bottom: none;
+    }
+
+    .setting-label {
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+
+    .setting-desc {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .toggle {
+      width: 48px;
+      height: 28px;
+      background: var(--border);
+      border-radius: 14px;
+      position: relative;
+      cursor: pointer;
+      transition: background var(--transition);
+    }
+
+    .toggle.on {
+      background: var(--primary);
+    }
+
+    .toggle::after {
+      content: '';
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      background: white;
+      border-radius: 50%;
+      top: 3px;
+      left: 3px;
+      transition: transform var(--transition);
+      box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    }
+
+    .toggle.on::after {
+      transform: translateX(20px);
+    }
+
+    input[type="number"] {
+      width: 100px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: var(--bg-secondary);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-align: right;
+    }
+
+    input[type="number"]:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    /* ─── Modal ─── */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      backdrop-filter: blur(4px);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.25s ease;
+    }
+
+    .modal-overlay.open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .modal {
+      background: var(--card);
+      border-radius: 20px;
+      padding: 24px;
+      width: 100%;
+      max-width: 360px;
+      box-shadow: var(--shadow-lg);
+      transform: scale(0.95) translateY(10px);
+      transition: transform 0.25s ease;
+    }
+
+    .modal-overlay.open .modal {
+      transform: scale(1) translateY(0);
+    }
+
+    .modal h3 {
+      font-size: 1.1rem;
+      margin-bottom: 8px;
+    }
+
+    .modal p {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      margin-bottom: 20px;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .modal input[type="number"] {
+      width: 100%;
+      margin-bottom: 16px;
+      text-align: left;
+      font-size: 1.2rem;
+      padding: 12px 14px;
+    }
+
+    /* ─── Toast ─── */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--primary-dark);
+      color: white;
+      padding: 12px 20px;
+      border-radius: 12px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+      z-index: 2000;
+      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ─── Empty state ─── */
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-muted);
+    }
+
+    .empty-state .icon {
+      font-size: 2.5rem;
+      margin-bottom: 12px;
+      opacity: 0.5;
+    }
+
+    /* ─── Footer note ─── */
+    .footer-note {
+      text-align: center;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin-top: 32px;
+      padding-bottom: 20px;
+    }
+
+    /* ─── Responsive tweaks ─── */
+    @media (max-width: 480px) {
+      .target-value {
+        font-size: 2.2rem;
+      }
+      .progress-ring {
+        width: 140px;
+        height: 140px;
+      }
+      .ring-percent {
+        font-size: 1.5rem;
+      }
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 3px;
+    }
   </style>
 </head>
 <body>
-  <div class="loading-overlay" id="loadingOverlay">
-    <div class="spinner"></div>
-    <div style="font-size:.85rem;color:var(--text-muted);font-weight:500">Connecting to cloud…</div>
-  </div>
   <div class="app">
+    <!-- Header -->
     <header id="header">
       <div class="brand">
         <div class="brand-icon">400</div>
-        <div class="brand-text"><h1>MY DAILY 400</h1><span>Premium Savings Challenge</span></div>
+        <div class="brand-text">
+          <h1>MY DAILY 400</h1>
+          <span>Premium Savings Challenge</span>
+        </div>
       </div>
       <div class="header-actions">
-        <div class="sync-badge" id="syncBadge"><span class="dot"></span> Offline</div>
-        <button class="icon-btn" id="themeToggle" title="Toggle dark mode"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
-        <button class="icon-btn" id="settingsBtn" title="Settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg></button>
+        <button class="icon-btn" id="themeToggle" title="Toggle dark mode" aria-label="Toggle dark mode">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+        <button class="icon-btn" id="settingsBtn" title="Settings" aria-label="Settings">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+        </button>
       </div>
     </header>
+
+    <!-- Dashboard -->
     <section class="dashboard">
+      <!-- Hero Today Card -->
       <div class="card hero-card">
-        <div class="hero-header"><h2>Today’s Progress</h2><span class="date-badge" id="todayDateBadge">—</span></div>
-        <div class="target-display"><div class="target-label">Today’s Target</div><div class="target-value"><span>LKR</span><span id="todayTarget">400</span></div></div>
+        <div class="hero-header">
+          <h2>Today’s Progress</h2>
+          <span class="date-badge" id="todayDateBadge">—</span>
+        </div>
+
+        <div class="target-display">
+          <div class="target-label">Today’s Target</div>
+          <div class="target-value"><span>LKR</span><span id="todayTarget">400</span></div>
+        </div>
+
         <div class="progress-ring-wrap">
           <div class="progress-ring">
-            <svg width="160" height="160" viewBox="0 0 160 160"><circle class="ring-bg" cx="80" cy="80" r="70"/><circle class="ring-progress" id="progressRing" cx="80" cy="80" r="70"/></svg>
-            <div class="ring-center"><div class="ring-percent" id="progressPercent">0%</div><div class="ring-label">Complete</div></div>
+            <svg width="160" height="160" viewBox="0 0 160 160">
+              <circle class="ring-bg" cx="80" cy="80" r="70" />
+              <circle class="ring-progress" id="progressRing" cx="80" cy="80" r="70" />
+            </svg>
+            <div class="ring-center">
+              <div class="ring-percent" id="progressPercent">0%</div>
+              <div class="ring-label">Complete</div>
+            </div>
           </div>
         </div>
+
         <div class="today-stats">
-          <div class="stat-item saved"><div class="label">Saved</div><div class="value" id="todaySaved">0</div></div>
-          <div class="stat-item pending"><div class="label">Remaining</div><div class="value" id="todayRemaining">400</div></div>
-          <div class="stat-item extra"><div class="label">Extra</div><div class="value" id="todayExtra">0</div></div>
+          <div class="stat-item saved">
+            <div class="label">Saved</div>
+            <div class="value" id="todaySaved">0</div>
+          </div>
+          <div class="stat-item pending">
+            <div class="label">Remaining</div>
+            <div class="value" id="todayRemaining">400</div>
+          </div>
+          <div class="stat-item extra">
+            <div class="label">Extra</div>
+            <div class="value" id="todayExtra">0</div>
+          </div>
         </div>
       </div>
-      <div style="display:flex;flex-direction:column;gap:16px">
+
+      <!-- Overview + Deposit -->
+      <div style="display: flex; flex-direction: column; gap: 16px;">
         <div class="card">
           <div class="overview-grid">
-            <div class="ov-card lifetime"><div class="ov-label">Lifetime Savings</div><div class="ov-value" id="lifetimeSavings">LKR 0</div></div>
-            <div class="ov-card streak"><div class="ov-label">Current Streak</div><div class="ov-value" id="currentStreak">0 days</div></div>
-            <div class="ov-card pending-total"><div class="ov-label">Total Pending</div><div class="ov-value" id="totalPending">LKR 0</div></div>
-            <div class="ov-card extra-total"><div class="ov-label">Total Extra</div><div class="ov-value" id="totalExtra">LKR 0</div></div>
+            <div class="ov-card lifetime">
+              <div class="ov-label">Lifetime Savings</div>
+              <div class="ov-value" id="lifetimeSavings">LKR 0</div>
+            </div>
+            <div class="ov-card streak">
+              <div class="ov-label">Current Streak</div>
+              <div class="ov-value" id="currentStreak">0 days</div>
+            </div>
+            <div class="ov-card pending-total">
+              <div class="ov-label">Total Pending</div>
+              <div class="ov-value" id="totalPending">LKR 0</div>
+            </div>
+            <div class="ov-card extra-total">
+              <div class="ov-label">Total Extra</div>
+              <div class="ov-value" id="totalExtra">LKR 0</div>
+            </div>
           </div>
         </div>
+
         <div class="card">
-          <div class="section-title">Quick Deposit <span class="badge" id="depositCountBadge">0 deposits</span></div>
+          <div class="section-title">
+            Quick Deposit
+            <span class="badge" id="depositCountBadge">0 deposits</span>
+          </div>
           <div class="denoms">
             <button class="denom-btn" data-amount="20"><span class="rs">Rs.</span>20</button>
             <button class="denom-btn" data-amount="50"><span class="rs">Rs.</span>50</button>
@@ -208,89 +1043,1269 @@
             <button class="denom-btn custom" id="customAmountBtn"><span class="rs">Custom</span>+</button>
           </div>
           <div class="deposit-actions">
-            <button class="btn btn-secondary" id="undoBtn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg> Undo</button>
+            <button class="btn btn-secondary" id="undoBtn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+              Undo
+            </button>
             <button class="btn btn-danger" id="resetTodayBtn">Reset Today</button>
           </div>
         </div>
       </div>
     </section>
+
+    <!-- Tabs -->
     <div class="nav-tabs">
       <button class="nav-tab active" data-tab="history">History</button>
       <button class="nav-tab" data-tab="reports">Reports</button>
       <button class="nav-tab" data-tab="settings">Settings</button>
     </div>
+
+    <!-- History Panel -->
     <div class="tab-panel active" id="panel-history">
       <div class="card">
-        <div class="calendar-header"><h3 id="calMonthLabel">November 2026</h3><div class="cal-nav"><button id="calPrev">‹</button><button id="calNext">›</button></div></div>
-        <div class="cal-grid" id="calGrid"></div>
-        <div id="dayDetail" class="day-detail" style="display:none"></div>
-      </div>
-    </div>
-    <div class="tab-panel" id="panel-reports">
-      <div class="card" style="margin-bottom:16px"><div class="section-title">Monthly Summary</div><div class="report-stats" id="monthlyStats"></div><div class="chart-wrap"><canvas id="monthlyChart"></canvas></div></div>
-      <div class="card"><div class="section-title">Last 14 Days</div><div class="chart-wrap"><canvas id="dailyChart"></canvas></div></div>
-      <div class="card" style="margin-top:16px"><div class="section-title">Export & Print</div><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-primary" id="exportCsvBtn" style="flex:1;min-width:140px">Export CSV</button><button class="btn btn-secondary" id="printReportBtn" style="flex:1;min-width:140px">Print Report</button></div></div>
-    </div>
-    <div class="tab-panel" id="panel-settings">
-      <div class="card">
-        <div class="settings-group"><h4>Savings Target</h4><div class="setting-row"><div><div class="setting-label">Base Daily Target</div><div class="setting-desc">Default is LKR 400</div></div><input type="number" id="baseTargetInput" min="1" step="1" value="400"/></div></div>
-        <div class="settings-group"><h4>Appearance</h4><div class="setting-row"><div><div class="setting-label">Dark Mode</div><div class="setting-desc">Switch between light and dark</div></div><div class="toggle" id="darkModeToggle"></div></div></div>
-        <div class="settings-group">
-          <h4>Cloud & Data</h4>
-          <div class="setting-row"><div><div class="setting-label">Cloud Status</div><div class="setting-desc" id="cloudStatusDesc">Connecting…</div></div><span id="cloudStatusValue" style="font-size:.8rem;font-weight:600;color:var(--text-muted)">—</span></div>
-          <div class="setting-row"><div><div class="setting-label">Backup Data</div><div class="setting-desc">Download full JSON backup</div></div><button class="btn btn-secondary" id="backupBtn" style="flex:none;padding:8px 14px">Backup</button></div>
-          <div class="setting-row"><div><div class="setting-label">Restore Backup</div><div class="setting-desc">Import previously exported data</div></div><button class="btn btn-secondary" id="restoreBtn" style="flex:none;padding:8px 14px">Restore</button><input type="file" id="restoreFile" accept=".json" style="display:none"/></div>
-          <div class="setting-row"><div><div class="setting-label">Reset All Data</div><div class="setting-desc">Permanently delete all cloud records</div></div><button class="btn btn-danger" id="resetAllBtn" style="flex:none;padding:8px 14px">Reset</button></div>
+        <div class="calendar-header">
+          <h3 id="calMonthLabel">November 2026</h3>
+          <div class="cal-nav">
+            <button id="calPrev" aria-label="Previous month">‹</button>
+            <button id="calNext" aria-label="Next month">›</button>
+          </div>
+        </div>
+        <div class="cal-grid" id="calGrid">
+          <!-- filled by JS -->
+        </div>
+        <div id="dayDetail" class="day-detail" style="display:none;">
+          <!-- filled by JS -->
         </div>
       </div>
     </div>
-    <p class="footer-note">MY DAILY 400 · Synced with Firebase Cloud · No account required</p>
+
+    <!-- Reports Panel -->
+    <div class="tab-panel" id="panel-reports">
+      <div class="card" style="margin-bottom: 16px;">
+        <div class="section-title">Monthly Summary</div>
+        <div class="report-stats" id="monthlyStats">
+          <!-- filled by JS -->
+        </div>
+        <div class="chart-wrap">
+          <canvas id="monthlyChart"></canvas>
+        </div>
+      </div>
+      <div class="card">
+        <div class="section-title">Last 14 Days</div>
+        <div class="chart-wrap">
+          <canvas id="dailyChart"></canvas>
+        </div>
+      </div>
+      <div class="card" style="margin-top: 16px;">
+        <div class="section-title">Export & Print</div>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+          <button class="btn btn-primary" id="exportCsvBtn" style="flex:1; min-width:140px;">Export CSV</button>
+          <button class="btn btn-secondary" id="printReportBtn" style="flex:1; min-width:140px;">Print Report</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Panel -->
+    <div class="tab-panel" id="panel-settings">
+      <div class="card">
+        <div class="settings-group">
+          <h4>Savings Target</h4>
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">Base Daily Target</div>
+              <div class="setting-desc">Default is LKR 400</div>
+            </div>
+            <input type="number" id="baseTargetInput" min="1" step="1" value="400" />
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <h4>Appearance</h4>
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">Dark Mode</div>
+              <div class="setting-desc">Switch between light and dark</div>
+            </div>
+            <div class="toggle" id="darkModeToggle"></div>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <h4>Firebase Cloud Sync</h4>
+          <div class="setting-row" style="display:block;">
+            <div class="setting-label">Connect this device to Firebase</div>
+            <div class="setting-desc">Connect once on this device. The connection details are saved here and reused automatically when you reopen the app.</div>
+            <div id="firebaseStatus" class="setting-desc" style="margin:10px 0;color:var(--text-secondary);">Not connected</div>
+            <div style="display:grid;gap:9px;margin-top:12px;">
+              <label for="fbConfigPaste" class="setting-desc" style="font-weight:600;">Paste your complete Firebase config here (all at once)</label>
+              <textarea id="fbConfigPaste" rows="11" spellcheck="false" autocomplete="off" placeholder='const firebaseConfig = {
+  apiKey: "...",
+  authDomain: "...",
+  projectId: "...",
+  storageBucket: "...",
+  messagingSenderId: "...",
+  appId: "...",
+  measurementId: "..."
+};' style="width:100%;min-height:190px;resize:vertical;text-align:left;font-family:monospace;font-size:12px;line-height:1.5;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);"></textarea>
+              <button class="btn btn-primary" id="firebaseConnectBtn" type="button">Connect & Save on This Device</button>
+              <button class="btn btn-secondary" id="firebaseDisconnectBtn" type="button">Disconnect This Device</button>
+            </div>
+            <p class="setting-desc" style="margin-top:10px;line-height:1.6;">Requires Firebase Authentication → Anonymous sign-in enabled and Cloud Firestore created. Use authenticated-user-only Firestore rules. Your savings data will sync to this Firebase project.</p>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <h4>Data Management</h4>
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">Backup Data</div>
+              <div class="setting-desc">Download full JSON backup</div>
+            </div>
+            <button class="btn btn-secondary" id="backupBtn" style="flex:none; padding:8px 14px;">Backup</button>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">Restore Backup</div>
+              <div class="setting-desc">Import previously exported data</div>
+            </div>
+            <button class="btn btn-secondary" id="restoreBtn" style="flex:none; padding:8px 14px;">Restore</button>
+            <input type="file" id="restoreFile" accept=".json" style="display:none;" />
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">Reset All Data</div>
+              <div class="setting-desc">Permanently delete all records</div>
+            </div>
+            <button class="btn btn-danger" id="resetAllBtn" style="flex:none; padding:8px 14px;">Reset</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p class="footer-note">MY DAILY 400 · Data stored locally on your device · No account required</p>
   </div>
-  <div class="modal-overlay" id="customModal"><div class="modal"><h3>Custom Amount</h3><p>Enter any amount in LKR to deposit today.</p><input type="number" id="customAmountInput" placeholder="e.g. 150" min="1" step="1"/><div class="modal-actions"><button class="btn btn-secondary" id="customCancel">Cancel</button><button class="btn btn-primary" id="customConfirm">Add Deposit</button></div></div></div>
-  <div class="modal-overlay" id="confirmModal"><div class="modal"><h3 id="confirmTitle">Confirm</h3><p id="confirmMessage">Are you sure?</p><div class="modal-actions"><button class="btn btn-secondary" id="confirmCancel">Cancel</button><button class="btn btn-danger" id="confirmOk">Confirm</button></div></div></div>
+
+  <!-- Custom Amount Modal -->
+  <div class="modal-overlay" id="customModal">
+    <div class="modal">
+      <h3>Custom Amount</h3>
+      <p>Enter any amount in LKR to deposit today.</p>
+      <input type="number" id="customAmountInput" placeholder="e.g. 150" min="1" step="1" />
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="customCancel">Cancel</button>
+        <button class="btn btn-primary" id="customConfirm">Add Deposit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div class="modal-overlay" id="confirmModal">
+    <div class="modal">
+      <h3 id="confirmTitle">Confirm</h3>
+      <p id="confirmMessage">Are you sure?</p>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="confirmCancel">Cancel</button>
+        <button class="btn btn-danger" id="confirmOk">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
   <div class="toast" id="toast"></div>
-  <script type="module">
-    async function waitForFirebase(){let a=0;while(!window.firebaseApp&&a<50){await new Promise(r=>setTimeout(r,100));a++}if(!window.firebaseApp)throw new Error('Firebase failed');return window.firebaseApp}
-    const{auth,db,signInAnonymously,onAuthStateChanged,doc,getDoc,setDoc,collection,getDocs,deleteDoc,writeBatch}=await waitForFirebase();
-    let userId=null,baseTarget=400,todayKey=null,todayRecord=null,allDays=[],calYear,calMonth,monthlyChart=null,dailyChart=null,confirmCallback=null,isOnline=false;
-    function getLocalDateKey(d=new Date()){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
-    function parseDateKey(k){const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)}
-    function formatLKR(n){return'LKR '+Number(n||0).toLocaleString('en-LK')}
-    function formatDateDisplay(k){return parseDateKey(k).toLocaleDateString('en-LK',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}
-    function daysBetween(a,b){return Math.round((parseDateKey(b)-parseDateKey(a))/86400000)}
-    function showToast(m,d=2200){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),d)}
-    function setSyncStatus(o,t){isOnline=o;const b=document.getElementById('syncBadge');b.className='sync-badge'+(o?' online':'');b.innerHTML=`<span class="dot"></span> ${t||(o?'Cloud Synced':'Offline')}`;document.getElementById('cloudStatusDesc').textContent=o?'Connected to Firebase':'Not connected';document.getElementById('cloudStatusValue').textContent=o?'Online':'Offline';document.getElementById('cloudStatusValue').style.color=o?'var(--success)':'var(--text-muted)'}
-    function settingsRef(){return doc(db,'users',userId,'settings','config')}
-    function dayRef(k){return doc(db,'users',userId,'days',k)}
-    function daysCol(){return collection(db,'users',userId,'days')}
-    async function ensureAuth(){return new Promise((res,rej)=>{onAuthStateChanged(auth,async u=>{if(u){userId=u.uid;res(u)}else{try{const c=await signInAnonymously(auth);userId=c.user.uid;res(c.user)}catch(e){rej(e)}}})})}
-    async function loadSettings(){try{const s=await getDoc(settingsRef());if(s.exists()){const d=s.data();if(d.baseTarget)baseTarget=d.baseTarget;if(d.theme==='dark'){document.documentElement.setAttribute('data-theme','dark');document.getElementById('darkModeToggle').classList.add('on')}}}catch(e){}document.getElementById('baseTargetInput').value=baseTarget}
-    async function saveSetting(k,v){try{const s=await getDoc(settingsRef());const c=s.exists()?s.data():{};c[k]=v;c.updatedAt=new Date().toISOString();await setDoc(settingsRef(),c,{merge:true})}catch(e){showToast('Cloud save failed')}}
-    function recalculateAll(recs,base){const sorted=[...recs].sort((a,b)=>a.date.localeCompare(b.date));if(!sorted.length)return[];const map=new Map(sorted.map(r=>[r.date,{...r}]));const earliest=sorted[0].date,today=getLocalDateKey();const keys=[];let cur=parseDateKey(earliest),end=parseDateKey(today);while(cur<=end){keys.push(getLocalDateKey(cur));cur.setDate(cur.getDate()+1)}let pp=0,pe=0,res=[];for(const key of keys){let rec=map.get(key)||{date:key,deposits:[],saved:0,target:0,pending:0,extra:0};const target=Math.max(0,base+pp-pe);const saved=(rec.deposits||[]).reduce((s,d)=>s+d.amount,0);const pending=Math.max(0,target-saved);const extra=Math.max(0,saved-target);res.push({date:key,deposits:rec.deposits||[],saved,target,pending,extra});pp=pending;pe=extra}return res}
-    async function persistDays(recs){const sz=400;for(let i=0;i<recs.length;i+=sz){const chunk=recs.slice(i,i+sz);const batch=writeBatch(db);for(const r of chunk)batch.set(dayRef(r.date),r);await batch.commit()}}
-    async function loadAndRecalculate(){const snap=await getDocs(daysCol());const raw=[];snap.forEach(d=>raw.push(d.data()));const recalc=recalculateAll(raw,baseTarget);if(recalc.length)await persistDays(recalc);allDays=recalc;todayKey=getLocalDateKey();todayRecord=allDays.find(d=>d.date===todayKey)||null;if(!todayRecord){todayRecord={date:todayKey,deposits:[],saved:0,target:baseTarget,pending:baseTarget,extra:0};if(allDays.length){const last=allDays[allDays.length-1];todayRecord.target=Math.max(0,baseTarget+last.pending-last.extra);todayRecord.pending=todayRecord.target}await setDoc(dayRef(todayKey),todayRecord);allDays.push(todayRecord);allDays.sort((a,b)=>a.date.localeCompare(b.date))}}
-    async function addDeposit(amt){if(!amt||amt<=0||!todayRecord)return;amt=Math.round(amt);const dep={id:Date.now()+Math.random().toString(36).slice(2,7),amount:amt,time:new Date().toISOString()};todayRecord.deposits.push(dep);todayRecord.saved=todayRecord.deposits.reduce((s,d)=>s+d.amount,0);todayRecord.pending=Math.max(0,todayRecord.target-todayRecord.saved);todayRecord.extra=Math.max(0,todayRecord.saved-todayRecord.target);await setDoc(dayRef(todayKey),todayRecord);const idx=allDays.findIndex(d=>d.date===todayKey);if(idx>=0)allDays[idx]={...todayRecord};else allDays.push({...todayRecord});updateUI();showToast(`+ LKR ${amt.toLocaleString()} deposited`)}
-    async function undoLastDeposit(){if(!todayRecord||!todayRecord.deposits.length){showToast('No deposits to undo');return}const rem=todayRecord.deposits.pop();todayRecord.saved=todayRecord.deposits.reduce((s,d)=>s+d.amount,0);todayRecord.pending=Math.max(0,todayRecord.target-todayRecord.saved);todayRecord.extra=Math.max(0,todayRecord.saved-todayRecord.target);await setDoc(dayRef(todayKey),todayRecord);const idx=allDays.findIndex(d=>d.date===todayKey);if(idx>=0)allDays[idx]={...todayRecord};updateUI();showToast(`Undid LKR ${rem.amount.toLocaleString()}`)}
-    async function resetToday(){todayRecord.deposits=[];todayRecord.saved=0;todayRecord.pending=todayRecord.target;todayRecord.extra=0;await setDoc(dayRef(todayKey),todayRecord);const idx=allDays.findIndex(d=>d.date===todayKey);if(idx>=0)allDays[idx]={...todayRecord};updateUI();showToast("Today's deposits cleared")}
-    function getLifetimeSavings(){return allDays.reduce((s,d)=>s+d.saved,0)}
-    function getTotalPending(){return todayRecord?todayRecord.pending:0}
-    function getTotalExtra(){return allDays.reduce((s,d)=>s+(d.extra||0),0)}
-    function getStreak(){if(!allDays.length)return 0;const sorted=[...allDays].sort((a,b)=>b.date.localeCompare(a.date));let streak=0,expected=todayKey;for(const day of sorted){if(day.date>expected)continue;if(day.date!==expected){if(streak===0&&daysBetween(day.date,expected)===1)expected=day.date;else break}if(day.saved>=day.target&&day.target>0){streak++;const d=parseDateKey(expected);d.setDate(d.getDate()-1);expected=getLocalDateKey(d)}else if(day.date===todayKey&&day.saved<day.target){const d=parseDateKey(expected);d.setDate(d.getDate()-1);expected=getLocalDateKey(d)}else break}return streak}
-    function updateProgressRing(p){const c=document.getElementById('progressRing'),circ=2*Math.PI*70;c.style.strokeDasharray=circ;c.style.strokeDashoffset=circ-(Math.min(p,100)/100)*circ;c.style.stroke=p>=100?'var(--gold)':p>=50?'var(--primary)':'var(--primary-light)'}
-    function updateUI(){if(!todayRecord)return;const t=todayRecord.target,s=todayRecord.saved,rem=Math.max(0,t-s),extra=Math.max(0,s-t),pct=t>0?Math.round(s/t*100):0;document.getElementById('todayTarget').textContent=t.toLocaleString();document.getElementById('todaySaved').textContent=s.toLocaleString();document.getElementById('todayRemaining').textContent=rem.toLocaleString();document.getElementById('todayExtra').textContent=extra.toLocaleString();document.getElementById('progressPercent').textContent=pct+'%';updateProgressRing(pct);document.getElementById('depositCountBadge').textContent=todayRecord.deposits.length+(todayRecord.deposits.length===1?' deposit':' deposits');document.getElementById('lifetimeSavings').textContent=formatLKR(getLifetimeSavings());document.getElementById('currentStreak').textContent=getStreak()+' days';document.getElementById('totalPending').textContent=formatLKR(getTotalPending());document.getElementById('totalExtra').textContent=formatLKR(getTotalExtra());document.getElementById('todayDateBadge').textContent=formatDateDisplay(todayKey);renderCalendar()}
-    function renderCalendar(){const grid=document.getElementById('calGrid'),label=document.getElementById('calMonthLabel'),months=['January','February','March','April','May','June','July','August','September','October','November','December'];label.textContent=`${months[calMonth]} ${calYear}`;const names=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];let html=names.map(d=>`<div class="cal-day-name">${d}</div>`).join('');const first=new Date(calYear,calMonth,1),start=first.getDay(),daysIn=new Date(calYear,calMonth+1,0).getDate(),today=getLocalDateKey(),map=new Map(allDays.map(d=>[d.date,d]));for(let i=0;i<start;i++)html+=`<div class="cal-day empty"></div>`;for(let day=1;day<=daysIn;day++){const key=`${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;const rec=map.get(key);let cls='cal-day';if(key===today)cls+=' today';if(rec){if(rec.extra>0)cls+=' extra';else if(rec.saved>=rec.target&&rec.target>0)cls+=' completed';else if(rec.saved>0)cls+=' partial';else cls+=' none'}else if(key<today)cls+=' none';html+=`<div class="${cls}" data-date="${key}">${day}${rec&&rec.saved>0?'<span class="dot"></span>':''}</div>`}grid.innerHTML=html;grid.querySelectorAll('.cal-day:not(.empty)').forEach(el=>el.addEventListener('click',()=>showDayDetail(el.dataset.date)))}
-    function showDayDetail(key){const detail=document.getElementById('dayDetail'),rec=allDays.find(d=>d.date===key);if(!rec){detail.style.display='block';detail.innerHTML=`<h4>${formatDateDisplay(key)}</h4><p style="font-size:.85rem;color:var(--text-muted)">No savings recorded for this day.</p>`;return}const deps=rec.deposits.length?`<ul class="deposit-list">${rec.deposits.map(d=>{const t=new Date(d.time).toLocaleTimeString('en-LK',{hour:'2-digit',minute:'2-digit'});return`<li><span>${t}</span><strong>LKR ${d.amount.toLocaleString()}</strong></li>`}).join('')}</ul>`:`<p style="font-size:.85rem;color:var(--text-muted)">No deposits.</p>`;detail.style.display='block';detail.innerHTML=`<h4>${formatDateDisplay(key)}</h4><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:.85rem;margin-bottom:10px"><div>Target: <strong>${formatLKR(rec.target)}</strong></div><div>Saved: <strong>${formatLKR(rec.saved)}</strong></div><div>Pending: <strong style="color:var(--danger)">${formatLKR(rec.pending)}</strong></div><div>Extra: <strong style="color:var(--gold)">${formatLKR(rec.extra)}</strong></div></div><div style="font-size:.8rem;font-weight:600;color:var(--text-muted);margin-bottom:4px">Deposits</div>${deps}`}
-    function renderCharts(){const isDark=document.documentElement.getAttribute('data-theme')==='dark',tc=isDark?'#a8c4b4':'#4a6b5a',gc=isDark?'rgba(36,61,50,.6)':'rgba(212,232,220,.8)';const mm={};allDays.forEach(d=>{const m=d.date.slice(0,7);if(!mm[m])mm[m]={saved:0,target:0,days:0};mm[m].saved+=d.saved;mm[m].target+=d.target;mm[m].days++});const months=Object.keys(mm).sort().slice(-6),ml=months.map(m=>{const[y,mo]=m.split('-');return new Date(y,mo-1).toLocaleDateString('en-LK',{month:'short',year:'2-digit'})});const tm=getLocalDateKey().slice(0,7),md=mm[tm]||{saved:0,target:0,days:0};document.getElementById('monthlyStats').innerHTML=`<div class="report-stat"><div class="rs-label">This Month Saved</div><div class="rs-value" style="color:var(--primary)">${formatLKR(md.saved)}</div></div><div class="report-stat"><div class="rs-label">Month Target</div><div class="rs-value">${formatLKR(md.target)}</div></div><div class="report-stat"><div class="rs-label">Days Active</div><div class="rs-value">${md.days}</div></div><div class="report-stat"><div class="rs-label">Avg / Day</div><div class="rs-value">${formatLKR(md.days?Math.round(md.saved/md.days):0)}</div></div>`;if(monthlyChart)monthlyChart.destroy();monthlyChart=new Chart(document.getElementById('monthlyChart').getContext('2d'),{type:'bar',data:{labels:ml,datasets:[{label:'Saved',data:months.map(m=>mm[m].saved),backgroundColor:'rgba(26,92,58,.75)',borderRadius:6,borderSkipped:false},{label:'Target',data:months.map(m=>mm[m].target),backgroundColor:'rgba(201,162,39,.4)',borderRadius:6,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:tc,font:{size:11}}}},scales:{x:{ticks:{color:tc},grid:{display:false}},y:{ticks:{color:tc},grid:{color:gc}}}}});const last14=[];const d=new Date();for(let i=13;i>=0;i--){const dd=new Date(d);dd.setDate(dd.getDate()-i);last14.push(getLocalDateKey(dd))}const dm=new Map(allDays.map(x=>[x.date,x]));const ds=last14.map(k=>(dm.get(k)||{saved:0}).saved),dt=last14.map(k=>(dm.get(k)||{target:baseTarget}).target),dl=last14.map(k=>{const dt2=parseDateKey(k);return dt2.getDate()+'/'+(dt2.getMonth()+1)});if(dailyChart)dailyChart.destroy();dailyChart=new Chart(document.getElementById('dailyChart').getContext('2d'),{type:'line',data:{labels:dl,datasets:[{label:'Saved',data:ds,borderColor:'#1a5c3a',backgroundColor:'rgba(26,92,58,.12)',fill:true,tension:.35,pointRadius:3,pointBackgroundColor:'#1a5c3a'},{label:'Target',data:dt,borderColor:'#c9a227',borderDash:[4,4],fill:false,tension:.2,pointRadius:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:tc,font:{size:11}}}},scales:{x:{ticks:{color:tc,maxRotation:0},grid:{display:false}},y:{ticks:{color:tc},grid:{color:gc}}}}})}
-    function exportCSV(){let csv='Date,Target,Saved,Pending,Extra,Deposits Count\\n';[...allDays].sort((a,b)=>a.date.localeCompare(b.date)).forEach(d=>{csv+=`${d.date},${d.target},${d.saved},${d.pending},${d.extra},${d.deposits.length}\\n`});const blob=new Blob([csv],{type:'text/csv'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`my-daily-400-${getLocalDateKey()}.csv`;a.click();URL.revokeObjectURL(url);showToast('CSV exported')}
-    function printReport(){const sorted=[...allDays].sort((a,b)=>a.date.localeCompare(b.date));const rows=sorted.map(d=>`<tr><td>${d.date}</td><td>${d.target}</td><td>${d.saved}</td><td>${d.pending}</td><td>${d.extra}</td></tr>`).join('');const win=window.open('','_blank');win.document.write(`<html><head><title>MY DAILY 400 Report</title><style>body{font-family:system-ui,sans-serif;padding:24px;color:#0d2b1c}h1{font-size:1.4rem;margin-bottom:4px}p{color:#4a6b5a;margin-bottom:20px}table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{border:1px solid #d4e8dc;padding:8px 12px;text-align:right}th{background:#e8f5ef;text-align:left}td:first-child,th:first-child{text-align:left}</style></head><body><h1>MY DAILY 400 – Savings Report</h1><p>Generated ${new Date().toLocaleString('en-LK')} · Lifetime: ${formatLKR(getLifetimeSavings())}</p><table><thead><tr><th>Date</th><th>Target</th><th>Saved</th><th>Pending</th><th>Extra</th></tr></thead><tbody>${rows}</tbody></table></body></html>`);win.document.close();win.print()}
-    async function backupData(){const data={version:1,exported:new Date().toISOString(),baseTarget,userId,days:allDays};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`my-daily-400-backup-${getLocalDateKey()}.json`;a.click();URL.revokeObjectURL(url);showToast('Backup downloaded')}
-    async function restoreData(file){try{const text=await file.text();const data=JSON.parse(text);if(!data.days||!Array.isArray(data.days))throw new Error('Invalid');const existing=await getDocs(daysCol());const batch=writeBatch(db);existing.forEach(d=>batch.delete(d.ref));await batch.commit();await persistDays(data.days);if(data.baseTarget){baseTarget=data.baseTarget;await saveSetting('baseTarget',baseTarget);document.getElementById('baseTargetInput').value=baseTarget}await loadAndRecalculate();updateUI();renderCharts();showToast('Backup restored successfully')}catch(e){showToast('Restore failed');console.error(e)}}
-    async function resetAllData(){const existing=await getDocs(daysCol());const batch=writeBatch(db);existing.forEach(d=>batch.delete(d.ref));await batch.commit();allDays=[];todayRecord={date:todayKey,deposits:[],saved:0,target:baseTarget,pending:baseTarget,extra:0};await setDoc(dayRef(todayKey),todayRecord);allDays=[todayRecord];updateUI();renderCharts();document.getElementById('dayDetail').style.display='none';showToast('All data reset')}
-    function openConfirm(t,m,cb){document.getElementById('confirmTitle').textContent=t;document.getElementById('confirmMessage').textContent=m;confirmCallback=cb;document.getElementById('confirmModal').classList.add('open')}
-    function closeConfirm(){document.getElementById('confirmModal').classList.remove('open');confirmCallback=null}
-    function bindEvents(){document.querySelectorAll('.denom-btn[data-amount]').forEach(b=>b.addEventListener('click',()=>addDeposit(Number(b.dataset.amount))));document.getElementById('customAmountBtn').addEventListener('click',()=>{document.getElementById('customAmountInput').value='';document.getElementById('customModal').classList.add('open');setTimeout(()=>document.getElementById('customAmountInput').focus(),100)});document.getElementById('customCancel').addEventListener('click',()=>document.getElementById('customModal').classList.remove('open'));document.getElementById('customConfirm').addEventListener('click',()=>{const v=Number(document.getElementById('customAmountInput').value);if(v>0){addDeposit(v);document.getElementById('customModal').classList.remove('open')}else showToast('Enter a valid amount')});document.getElementById('customAmountInput').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('customConfirm').click()});document.getElementById('undoBtn').addEventListener('click',undoLastDeposit);document.getElementById('resetTodayBtn').addEventListener('click',()=>openConfirm('Reset Today','Clear all deposits made today?',()=>{resetToday();closeConfirm()}));document.querySelectorAll('.nav-tab').forEach(tab=>tab.addEventListener('click',()=>{document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));tab.classList.add('active');document.getElementById('panel-'+tab.dataset.tab).classList.add('active');if(tab.dataset.tab==='reports')renderCharts()}));document.getElementById('calPrev').addEventListener('click',()=>{calMonth--;if(calMonth<0){calMonth=11;calYear--}renderCalendar();document.getElementById('dayDetail').style.display='none'});document.getElementById('calNext').addEventListener('click',()=>{calMonth++;if(calMonth>11){calMonth=0;calYear++}renderCalendar();document.getElementById('dayDetail').style.display='none'});document.getElementById('themeToggle').addEventListener('click',toggleTheme);document.getElementById('darkModeToggle').addEventListener('click',toggleTheme);document.getElementById('baseTargetInput').addEventListener('change',async e=>{const v=Math.max(1,Math.round(Number(e.target.value)||400));e.target.value=v;baseTarget=v;await saveSetting('baseTarget',v);await loadAndRecalculate();updateUI();showToast('Base target updated to LKR '+v)});document.getElementById('exportCsvBtn').addEventListener('click',exportCSV);document.getElementById('printReportBtn').addEventListener('click',printReport);document.getElementById('backupBtn').addEventListener('click',backupData);document.getElementById('restoreBtn').addEventListener('click',()=>document.getElementById('restoreFile').click());document.getElementById('restoreFile').addEventListener('change',e=>{if(e.target.files[0])restoreData(e.target.files[0]);e.target.value=''});document.getElementById('resetAllBtn').addEventListener('click',()=>openConfirm('Reset All Data','Permanently delete every cloud record?',async()=>{await resetAllData();closeConfirm()}));document.getElementById('confirmCancel').addEventListener('click',closeConfirm);document.getElementById('confirmOk').addEventListener('click',()=>{if(confirmCallback)confirmCallback()});document.querySelectorAll('.modal-overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('open')}));document.getElementById('settingsBtn').addEventListener('click',()=>{document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));document.querySelector('[data-tab="settings"]').classList.add('active');document.getElementById('panel-settings').classList.add('active')});window.addEventListener('scroll',()=>document.getElementById('header').classList.toggle('scrolled',window.scrollY>10))}
-    function toggleTheme(){const isDark=document.documentElement.getAttribute('data-theme')==='dark';if(isDark){document.documentElement.removeAttribute('data-theme');document.getElementById('darkModeToggle').classList.remove('on');saveSetting('theme','light')}else{document.documentElement.setAttribute('data-theme','dark');document.getElementById('darkModeToggle').classList.add('on');saveSetting('theme','dark')}if(document.getElementById('panel-reports').classList.contains('active'))renderCharts()}
-    async function init(){try{await ensureAuth();setSyncStatus(true,'Cloud Synced');await loadSettings();await loadAndRecalculate();const now=new Date();calYear=now.getFullYear();calMonth=now.getMonth();bindEvents();updateUI();renderCalendar();document.getElementById('loadingOverlay').classList.add('hidden');showToast('Connected to cloud')}catch(err){console.error(err);setSyncStatus(false,'Offline');document.getElementById('loadingOverlay').classList.add('hidden');showToast('Cloud connection failed – check Firebase rules')}}
+
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script>
+    // ═══════════════════════════════════════════════════════════
+    // MY DAILY 400 – Core Application
+    // ═══════════════════════════════════════════════════════════
+
+    const DB_NAME = 'MyDaily400DB';
+    const DB_VERSION = 1;
+    const STORE = 'days';
+    const SETTINGS_STORE = 'settings';
+
+    // ─── State ───
+    let db = null;
+    let baseTarget = 400;
+    let todayKey = null;
+    let todayRecord = null;
+    let allDays = [];           // sorted array of day records
+    let calYear, calMonth;      // calendar view
+    let monthlyChart = null;
+    let dailyChart = null;
+    let confirmCallback = null;
+    let firebaseApp = null;
+    let firebaseAuth = null;
+    let firebaseStore = null;
+    let cloudSyncBusy = false;
+    let cloudSyncTimer = null;
+    const FIREBASE_CONFIG_KEY = 'myDaily400FirebaseConfig';
+    const DEVICE_ID_KEY = 'myDaily400DeviceId';
+
+    // A stable ID is generated once and retained in this browser on this device.
+    function getDeviceId() {
+      let id = localStorage.getItem(DEVICE_ID_KEY);
+      if (!id) {
+        id = (crypto.randomUUID ? crypto.randomUUID() : 'device-' + Date.now() + '-' + Math.random().toString(36).slice(2));
+        localStorage.setItem(DEVICE_ID_KEY, id);
+      }
+      return id;
+    }
+
+    function setFirebaseStatus(message, isConnected = false) {
+      const el = document.getElementById('firebaseStatus');
+      if (!el) return;
+      el.textContent = message;
+      el.style.color = isConnected ? 'var(--success)' : 'var(--text-secondary)';
+    }
+
+    function readFirebaseConfig() {
+      const source = document.getElementById('fbConfigPaste').value.trim();
+      if (!source) return {};
+      // Accept either the complete Firebase setup snippet or just the firebaseConfig object.
+      const configMatch = source.match(/(?:const|let|var)\s+firebaseConfig\s*=\s*(\{[\s\S]*?\})\s*;?/i);
+      const objectText = configMatch ? configMatch[1] : (source.match(/\{[\s\S]*\}/) || [])[0];
+      if (!objectText) throw new Error('Could not find the firebaseConfig object. Paste the complete Firebase config snippet.');
+      const config = {};
+      const fieldPattern = /(?:["']?)(apiKey|authDomain|projectId|storageBucket|messagingSenderId|appId|measurementId)(?:["']?)\s*:\s*["']([^"']*)["']/g;
+      let match;
+      while ((match = fieldPattern.exec(objectText)) !== null) config[match[1]] = match[2].trim();
+      return config;
+    }
+
+    function validFirebaseConfig(c) {
+      return !!(c.apiKey && c.authDomain && c.projectId && c.appId);
+    }
+
+    function showSavedFirebaseConfig() {
+      try {
+        const c = JSON.parse(localStorage.getItem(FIREBASE_CONFIG_KEY) || 'null');
+        if (!c) return;
+        document.getElementById('fbConfigPaste').value = 'const firebaseConfig = ' + JSON.stringify(c, null, 2) + ';'; 
+        setFirebaseStatus('Saved on this device. Checking Firebase connection…');
+      } catch (e) {
+        console.warn('Could not read saved Firebase config', e);
+      }
+    }
+
+    async function startFirebaseConnection(config, isAutoConnect = false) {
+      if (!validFirebaseConfig(config)) {
+        setFirebaseStatus('Please fill in all four Firebase configuration fields.');
+        showToast('Complete all Firebase fields');
+        return false;
+      }
+      try {
+        if (!firebase.apps.length) firebaseApp = firebase.initializeApp(config, 'MyDaily400');
+        else firebaseApp = firebase.app('MyDaily400');
+        firebaseAuth = firebaseApp.auth();
+        firebaseStore = firebaseApp.firestore();
+
+        await firebaseAuth.signInAnonymously();
+        const ref = firebaseStore.collection('users').doc(firebaseAuth.currentUser.uid).collection('devices').doc(getDeviceId());
+        const snap = await ref.get();
+
+        if (snap.exists) {
+          const cloud = snap.data();
+          if (Array.isArray(cloud.days) && cloud.days.length) {
+            // Cloud copy is restored on this device so a returning device stays in sync.
+            await dbClear(STORE);
+            for (const day of cloud.days) await dbPut(STORE, day);
+            if (Number.isFinite(Number(cloud.baseTarget))) {
+              baseTarget = Number(cloud.baseTarget);
+              await saveSetting('baseTarget', baseTarget);
+              document.getElementById('baseTargetInput').value = baseTarget;
+            }
+            await loadAndRecalculate();
+            updateUI();
+          } else {
+            await syncCloudData();
+          }
+        } else {
+          await syncCloudData();
+        }
+
+        setFirebaseStatus('Connected ✓ · This device is saved and will reconnect automatically.', true);
+        if (!isAutoConnect) showToast('Firebase connected and saved on this device');
+        return true;
+      } catch (err) {
+        console.error('Firebase connection failed:', err);
+        const msg = err && err.code ? err.code : (err.message || 'Unknown error');
+        setFirebaseStatus('Connection failed: ' + msg);
+        if (!isAutoConnect) showToast('Firebase connection failed');
+        return false;
+      }
+    }
+
+    async function autoConnectFirebase() {
+      const raw = localStorage.getItem(FIREBASE_CONFIG_KEY);
+      if (!raw) return;
+      try {
+        const config = JSON.parse(raw);
+        showSavedFirebaseConfig();
+        await startFirebaseConnection(config, true);
+      } catch (e) {
+        console.error('Firebase auto-connect failed:', e);
+        setFirebaseStatus('Auto-connect failed. Check Firebase settings.');
+      }
+    }
+
+    async function syncCloudData() {
+      if (!firebaseAuth || !firebaseAuth.currentUser || !firebaseStore || cloudSyncBusy) return;
+      cloudSyncBusy = true;
+      try {
+        const days = await dbGetAll(STORE);
+        await firebaseStore.collection('users').doc(firebaseAuth.currentUser.uid).collection('devices').doc(getDeviceId()).set({
+          baseTarget,
+          days,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+          deviceLabel: navigator.userAgent.includes('CrOS') ? 'Chromebook' : 'This device'
+        }, { merge: true });
+        setFirebaseStatus('Connected ✓ · Last sync: ' + new Date().toLocaleTimeString(), true);
+      } catch (err) {
+        console.error('Firebase sync failed:', err);
+        setFirebaseStatus('Connected, but sync failed: ' + (err.code || err.message));
+      } finally {
+        cloudSyncBusy = false;
+      }
+    }
+
+    function scheduleCloudSync() {
+      if (!firebaseAuth || !firebaseAuth.currentUser) return;
+      clearTimeout(cloudSyncTimer);
+      cloudSyncTimer = setTimeout(() => syncCloudData(), 500);
+    }
+
+    // ─── Utilities ───
+    function getLocalDateKey(date = new Date()) {
+      // Sri Lankan local date YYYY-MM-DD
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseDateKey(key) {
+      const [y, m, d] = key.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function formatLKR(n) {
+      return 'LKR ' + Number(n || 0).toLocaleString('en-LK');
+    }
+
+    function formatDateDisplay(key) {
+      const d = parseDateKey(key);
+      return d.toLocaleDateString('en-LK', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
+    function daysBetween(key1, key2) {
+      const a = parseDateKey(key1);
+      const b = parseDateKey(key2);
+      return Math.round((b - a) / 86400000);
+    }
+
+    function showToast(msg, duration = 2200) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), duration);
+    }
+
+    // ─── IndexedDB ───
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const database = e.target.result;
+          if (!database.objectStoreNames.contains(STORE)) {
+            const store = database.createObjectStore(STORE, { keyPath: 'date' });
+            store.createIndex('date', 'date', { unique: true });
+          }
+          if (!database.objectStoreNames.contains(SETTINGS_STORE)) {
+            database.createObjectStore(SETTINGS_STORE, { keyPath: 'key' });
+          }
+        };
+        req.onsuccess = (e) => resolve(e.target.result);
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function dbGet(storeName, key) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readonly');
+        const req = tx.objectStore(storeName).get(key);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function dbPut(storeName, value) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readwrite');
+        const req = tx.objectStore(storeName).put(value);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function dbGetAll(storeName) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readonly');
+        const req = tx.objectStore(storeName).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function dbDelete(storeName, key) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readwrite');
+        const req = tx.objectStore(storeName).delete(key);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function dbClear(storeName) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readwrite');
+        const req = tx.objectStore(storeName).clear();
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    // ─── Settings ───
+    async function loadSettings() {
+      const s = await dbGet(SETTINGS_STORE, 'baseTarget');
+      if (s) baseTarget = s.value;
+      else baseTarget = 400;
+
+      const theme = await dbGet(SETTINGS_STORE, 'theme');
+      if (theme && theme.value === 'dark') {
+        document.documentElement.setAttribute('data-theme', 'dark');
+        document.getElementById('darkModeToggle').classList.add('on');
+      }
+      document.getElementById('baseTargetInput').value = baseTarget;
+    }
+
+    async function saveSetting(key, value) {
+      await dbPut(SETTINGS_STORE, { key, value });
+    }
+
+    // ─── Core Calculation Engine ───
+    /**
+     * Recalculate targets for a continuous sequence of days.
+     * We process chronologically. For each day:
+     *   target = baseTarget + prevPending - prevExtra
+     *   pending = max(0, target - saved)
+     *   extra   = max(0, saved - target)
+     * Missed days (no record) are treated as saved=0.
+     */
+    function recalculateAll(records, base) {
+      // Sort ascending by date
+      const sorted = [...records].sort((a, b) => a.date.localeCompare(b.date));
+      if (sorted.length === 0) return [];
+
+      // Build a map of existing records
+      const map = new Map(sorted.map(r => [r.date, { ...r }]));
+
+      // Find the earliest date and today
+      const earliest = sorted[0].date;
+      const today = getLocalDateKey();
+
+      // Generate all dates from earliest to today (inclusive)
+      const allKeys = [];
+      let cur = parseDateKey(earliest);
+      const end = parseDateKey(today);
+      while (cur <= end) {
+        allKeys.push(getLocalDateKey(cur));
+        cur.setDate(cur.getDate() + 1);
+      }
+
+      let prevPending = 0;
+      let prevExtra = 0;
+      const result = [];
+
+      for (const key of allKeys) {
+        let rec = map.get(key);
+        if (!rec) {
+          // Missed day – create a zero-saved record so pending carries forward
+          rec = {
+            date: key,
+            deposits: [],
+            saved: 0,
+            target: 0,
+            pending: 0,
+            extra: 0
+          };
+        }
+
+        const target = Math.max(0, base + prevPending - prevExtra);
+        const saved = rec.deposits.reduce((s, d) => s + d.amount, 0);
+        const pending = Math.max(0, target - saved);
+        const extra = Math.max(0, saved - target);
+
+        const updated = {
+          date: key,
+          deposits: rec.deposits || [],
+          saved,
+          target,
+          pending,
+          extra
+        };
+
+        result.push(updated);
+        prevPending = pending;
+        prevExtra = extra;
+      }
+
+      return result;
+    }
+
+    async function persistRecalculated(records) {
+      // Write all recalculated records
+      const tx = db.transaction(STORE, 'readwrite');
+      const store = tx.objectStore(STORE);
+      for (const r of records) {
+        store.put(r);
+      }
+      return new Promise((resolve, reject) => {
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function loadAndRecalculate() {
+      const raw = await dbGetAll(STORE);
+      const recalculated = recalculateAll(raw, baseTarget);
+      if (recalculated.length > 0) {
+        await persistRecalculated(recalculated);
+      }
+      allDays = recalculated;
+      todayKey = getLocalDateKey();
+      todayRecord = allDays.find(d => d.date === todayKey) || null;
+
+      // Ensure today exists
+      if (!todayRecord) {
+        // No previous days – start fresh
+        const target = baseTarget;
+        todayRecord = {
+          date: todayKey,
+          deposits: [],
+          saved: 0,
+          target,
+          pending: target,
+          extra: 0
+        };
+        // If there were previous days, target already accounts for them via recalculate
+        // If allDays is empty, just use base
+        if (allDays.length > 0) {
+          // Should not happen because recalculate includes today if earliest <= today
+          // But safety: take last pending/extra
+          const last = allDays[allDays.length - 1];
+          todayRecord.target = Math.max(0, baseTarget + last.pending - last.extra);
+          todayRecord.pending = todayRecord.target;
+        }
+        await dbPut(STORE, todayRecord);
+        allDays.push(todayRecord);
+        allDays.sort((a, b) => a.date.localeCompare(b.date));
+      }
+    }
+
+    // ─── Deposit Actions ───
+    async function addDeposit(amount) {
+      if (!amount || amount <= 0) return;
+      amount = Math.round(amount);
+
+      const deposit = {
+        id: Date.now() + Math.random().toString(36).slice(2, 7),
+        amount,
+        time: new Date().toISOString()
+      };
+
+      todayRecord.deposits.push(deposit);
+      todayRecord.saved = todayRecord.deposits.reduce((s, d) => s + d.amount, 0);
+      todayRecord.pending = Math.max(0, todayRecord.target - todayRecord.saved);
+      todayRecord.extra = Math.max(0, todayRecord.saved - todayRecord.target);
+
+      await dbPut(STORE, todayRecord);
+
+      // Update in-memory allDays
+      const idx = allDays.findIndex(d => d.date === todayKey);
+      if (idx >= 0) allDays[idx] = { ...todayRecord };
+      else allDays.push({ ...todayRecord });
+
+      updateUI();
+      showToast(`+ LKR ${amount.toLocaleString()} deposited`);
+    }
+
+    async function undoLastDeposit() {
+      if (!todayRecord || todayRecord.deposits.length === 0) {
+        showToast('No deposits to undo');
+        return;
+      }
+      const removed = todayRecord.deposits.pop();
+      todayRecord.saved = todayRecord.deposits.reduce((s, d) => s + d.amount, 0);
+      todayRecord.pending = Math.max(0, todayRecord.target - todayRecord.saved);
+      todayRecord.extra = Math.max(0, todayRecord.saved - todayRecord.target);
+      await dbPut(STORE, todayRecord);
+
+      const idx = allDays.findIndex(d => d.date === todayKey);
+      if (idx >= 0) allDays[idx] = { ...todayRecord };
+
+      updateUI();
+      showToast(`Undid LKR ${removed.amount.toLocaleString()}`);
+    }
+
+    async function resetToday() {
+      todayRecord.deposits = [];
+      todayRecord.saved = 0;
+      todayRecord.pending = todayRecord.target;
+      todayRecord.extra = 0;
+      await dbPut(STORE, todayRecord);
+
+      const idx = allDays.findIndex(d => d.date === todayKey);
+      if (idx >= 0) allDays[idx] = { ...todayRecord };
+
+      updateUI();
+      showToast('Today’s deposits cleared');
+    }
+
+    // ─── Aggregates ───
+    function getLifetimeSavings() {
+      return allDays.reduce((s, d) => s + d.saved, 0);
+    }
+
+    function getTotalPending() {
+      // Current carry-forward pending (from latest day that has pending)
+      if (!todayRecord) return 0;
+      return todayRecord.pending;
+    }
+
+    function getTotalExtra() {
+      return allDays.reduce((s, d) => s + (d.extra || 0), 0);
+    }
+
+    function getStreak() {
+      // Consecutive days (ending today or yesterday) where target was met or exceeded
+      if (allDays.length === 0) return 0;
+      const sorted = [...allDays].sort((a, b) => b.date.localeCompare(a.date));
+      let streak = 0;
+      let expected = todayKey;
+
+      for (const day of sorted) {
+        if (day.date > expected) continue;
+        if (day.date !== expected) {
+          // Gap – if the gap is only 1 day and we haven't started, allow starting from yesterday
+          if (streak === 0 && daysBetween(day.date, expected) === 1) {
+            expected = day.date;
+          } else {
+            break;
+          }
+        }
+        if (day.saved >= day.target && day.target > 0) {
+          streak++;
+          const d = parseDateKey(expected);
+          d.setDate(d.getDate() - 1);
+          expected = getLocalDateKey(d);
+        } else if (day.date === todayKey && day.saved < day.target) {
+          // Today not yet complete – don't break streak yet, just skip
+          const d = parseDateKey(expected);
+          d.setDate(d.getDate() - 1);
+          expected = getLocalDateKey(d);
+        } else {
+          break;
+        }
+      }
+      return streak;
+    }
+
+    // ─── UI Updates ───
+    function updateProgressRing(percent) {
+      const circle = document.getElementById('progressRing');
+      const circumference = 2 * Math.PI * 70; // ~440
+      const offset = circumference - (Math.min(percent, 100) / 100) * circumference;
+      circle.style.strokeDasharray = circumference;
+      circle.style.strokeDashoffset = offset;
+      // Color based on progress
+      if (percent >= 100) {
+        circle.style.stroke = 'var(--gold)';
+      } else if (percent >= 50) {
+        circle.style.stroke = 'var(--primary)';
+      } else {
+        circle.style.stroke = 'var(--primary-light)';
+      }
+    }
+
+    function updateUI() {
+      if (!todayRecord) return;
+
+      const t = todayRecord.target;
+      const s = todayRecord.saved;
+      const rem = Math.max(0, t - s);
+      const extra = Math.max(0, s - t);
+      const pct = t > 0 ? Math.round((s / t) * 100) : 0;
+
+      document.getElementById('todayTarget').textContent = t.toLocaleString();
+      document.getElementById('todaySaved').textContent = s.toLocaleString();
+      document.getElementById('todayRemaining').textContent = rem.toLocaleString();
+      document.getElementById('todayExtra').textContent = extra.toLocaleString();
+      document.getElementById('progressPercent').textContent = pct + '%';
+      updateProgressRing(pct);
+
+      document.getElementById('depositCountBadge').textContent =
+        todayRecord.deposits.length + (todayRecord.deposits.length === 1 ? ' deposit' : ' deposits');
+
+      document.getElementById('lifetimeSavings').textContent = formatLKR(getLifetimeSavings());
+      document.getElementById('currentStreak').textContent = getStreak() + ' days';
+      document.getElementById('totalPending').textContent = formatLKR(getTotalPending());
+      document.getElementById('totalExtra').textContent = formatLKR(getTotalExtra());
+
+      document.getElementById('todayDateBadge').textContent = formatDateDisplay(todayKey);
+
+      // Refresh calendar if visible
+      renderCalendar();
+      scheduleCloudSync();
+    }
+
+    // ─── Calendar ───
+    function renderCalendar() {
+      const grid = document.getElementById('calGrid');
+      const label = document.getElementById('calMonthLabel');
+      const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+      label.textContent = `${monthNames[calMonth]} ${calYear}`;
+
+      // Day names
+      const dayNames = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+      let html = dayNames.map(d => `<div class="cal-day-name">${d}</div>`).join('');
+
+      const first = new Date(calYear, calMonth, 1);
+      const startDay = first.getDay();
+      const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+      const today = getLocalDateKey();
+
+      const dayMap = new Map(allDays.map(d => [d.date, d]));
+
+      for (let i = 0; i < startDay; i++) {
+        html += `<div class="cal-day empty"></div>`;
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const key = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const rec = dayMap.get(key);
+        let cls = 'cal-day';
+        if (key === today) cls += ' today';
+
+        if (rec) {
+          if (rec.extra > 0) cls += ' extra';
+          else if (rec.saved >= rec.target && rec.target > 0) cls += ' completed';
+          else if (rec.saved > 0) cls += ' partial';
+          else cls += ' none';
+        } else if (key < today) {
+          cls += ' none'; // missed day before today
+        }
+
+        html += `<div class="${cls}" data-date="${key}">${day}${rec && rec.saved > 0 ? '<span class="dot"></span>' : ''}</div>`;
+      }
+
+      grid.innerHTML = html;
+
+      grid.querySelectorAll('.cal-day:not(.empty)').forEach(el => {
+        el.addEventListener('click', () => showDayDetail(el.dataset.date));
+      });
+    }
+
+    function showDayDetail(dateKey) {
+      const detail = document.getElementById('dayDetail');
+      const rec = allDays.find(d => d.date === dateKey);
+
+      if (!rec) {
+        detail.style.display = 'block';
+        detail.innerHTML = `
+          <h4>${formatDateDisplay(dateKey)}</h4>
+          <p style="font-size:0.85rem;color:var(--text-muted);">No savings recorded for this day.</p>
+        `;
+        return;
+      }
+
+      const depositsHtml = rec.deposits.length
+        ? `<ul class="deposit-list">${rec.deposits.map(d => {
+            const time = new Date(d.time).toLocaleTimeString('en-LK', { hour: '2-digit', minute: '2-digit' });
+            return `<li><span>${time}</span><strong>LKR ${d.amount.toLocaleString()}</strong></li>`;
+          }).join('')}</ul>`
+        : `<p style="font-size:0.85rem;color:var(--text-muted);">No deposits.</p>`;
+
+      detail.style.display = 'block';
+      detail.innerHTML = `
+        <h4>${formatDateDisplay(dateKey)}</h4>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:0.85rem;margin-bottom:10px;">
+          <div>Target: <strong>${formatLKR(rec.target)}</strong></div>
+          <div>Saved: <strong>${formatLKR(rec.saved)}</strong></div>
+          <div>Pending: <strong style="color:var(--danger)">${formatLKR(rec.pending)}</strong></div>
+          <div>Extra: <strong style="color:var(--gold)">${formatLKR(rec.extra)}</strong></div>
+        </div>
+        <div style="font-size:0.8rem;font-weight:600;color:var(--text-muted);margin-bottom:4px;">Deposits</div>
+        ${depositsHtml}
+      `;
+    }
+
+    // ─── Charts ───
+    function renderCharts() {
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      const textColor = isDark ? '#a8c4b4' : '#4a6b5a';
+      const gridColor = isDark ? 'rgba(36,61,50,0.6)' : 'rgba(212,232,220,0.8)';
+
+      // Monthly chart – last 6 months
+      const monthMap = {};
+      allDays.forEach(d => {
+        const m = d.date.slice(0, 7); // YYYY-MM
+        if (!monthMap[m]) monthMap[m] = { saved: 0, target: 0, days: 0 };
+        monthMap[m].saved += d.saved;
+        monthMap[m].target += d.target;
+        monthMap[m].days++;
+      });
+      const months = Object.keys(monthMap).sort().slice(-6);
+      const monthLabels = months.map(m => {
+        const [y, mo] = m.split('-');
+        return new Date(y, mo - 1).toLocaleDateString('en-LK', { month: 'short', year: '2-digit' });
+      });
+
+      // Monthly stats
+      const thisMonth = getLocalDateKey().slice(0, 7);
+      const mData = monthMap[thisMonth] || { saved: 0, target: 0, days: 0 };
+      document.getElementById('monthlyStats').innerHTML = `
+        <div class="report-stat"><div class="rs-label">This Month Saved</div><div class="rs-value" style="color:var(--primary)">${formatLKR(mData.saved)}</div></div>
+        <div class="report-stat"><div class="rs-label">Month Target</div><div class="rs-value">${formatLKR(mData.target)}</div></div>
+        <div class="report-stat"><div class="rs-label">Days Active</div><div class="rs-value">${mData.days}</div></div>
+        <div class="report-stat"><div class="rs-label">Avg / Day</div><div class="rs-value">${formatLKR(mData.days ? Math.round(mData.saved / mData.days) : 0)}</div></div>
+      `;
+
+      if (monthlyChart) monthlyChart.destroy();
+      const ctxM = document.getElementById('monthlyChart').getContext('2d');
+      monthlyChart = new Chart(ctxM, {
+        type: 'bar',
+        data: {
+          labels: monthLabels,
+          datasets: [
+            {
+              label: 'Saved',
+              data: months.map(m => monthMap[m].saved),
+              backgroundColor: 'rgba(26, 92, 58, 0.75)',
+              borderRadius: 6,
+              borderSkipped: false
+            },
+            {
+              label: 'Target',
+              data: months.map(m => monthMap[m].target),
+              backgroundColor: 'rgba(201, 162, 39, 0.4)',
+              borderRadius: 6,
+              borderSkipped: false
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: textColor, font: { size: 11 } } }
+          },
+          scales: {
+            x: { ticks: { color: textColor }, grid: { display: false } },
+            y: { ticks: { color: textColor }, grid: { color: gridColor } }
+          }
+        }
+      });
+
+      // Daily chart – last 14 days
+      const last14 = [];
+      const d = new Date();
+      for (let i = 13; i >= 0; i--) {
+        const dd = new Date(d);
+        dd.setDate(dd.getDate() - i);
+        last14.push(getLocalDateKey(dd));
+      }
+      const dayMap = new Map(allDays.map(x => [x.date, x]));
+      const dailySaved = last14.map(k => (dayMap.get(k) || { saved: 0 }).saved);
+      const dailyTarget = last14.map(k => (dayMap.get(k) || { target: baseTarget }).target);
+      const dailyLabels = last14.map(k => {
+        const dt = parseDateKey(k);
+        return dt.getDate() + '/' + (dt.getMonth() + 1);
+      });
+
+      if (dailyChart) dailyChart.destroy();
+      const ctxD = document.getElementById('dailyChart').getContext('2d');
+      dailyChart = new Chart(ctxD, {
+        type: 'line',
+        data: {
+          labels: dailyLabels,
+          datasets: [
+            {
+              label: 'Saved',
+              data: dailySaved,
+              borderColor: '#1a5c3a',
+              backgroundColor: 'rgba(26, 92, 58, 0.12)',
+              fill: true,
+              tension: 0.35,
+              pointRadius: 3,
+              pointBackgroundColor: '#1a5c3a'
+            },
+            {
+              label: 'Target',
+              data: dailyTarget,
+              borderColor: '#c9a227',
+              borderDash: [4, 4],
+              fill: false,
+              tension: 0.2,
+              pointRadius: 0
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: textColor, font: { size: 11 } } }
+          },
+          scales: {
+            x: { ticks: { color: textColor, maxRotation: 0 }, grid: { display: false } },
+            y: { ticks: { color: textColor }, grid: { color: gridColor } }
+          }
+        }
+      });
+    }
+
+    // ─── Export / Backup ───
+    function exportCSV() {
+      let csv = 'Date,Target,Saved,Pending,Extra,Deposits Count\n';
+      const sorted = [...allDays].sort((a, b) => a.date.localeCompare(b.date));
+      sorted.forEach(d => {
+        csv += `${d.date},${d.target},${d.saved},${d.pending},${d.extra},${d.deposits.length}\n`;
+      });
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `my-daily-400-${getLocalDateKey()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('CSV exported');
+    }
+
+    function printReport() {
+      const sorted = [...allDays].sort((a, b) => a.date.localeCompare(b.date));
+      let rows = sorted.map(d => `
+        <tr>
+          <td>${d.date}</td>
+          <td>${d.target}</td>
+          <td>${d.saved}</td>
+          <td>${d.pending}</td>
+          <td>${d.extra}</td>
+        </tr>
+      `).join('');
+
+      const win = window.open('', '_blank');
+      win.document.write(`
+        <html><head><title>MY DAILY 400 Report</title>
+        <style>
+          body{font-family:system-ui,sans-serif;padding:24px;color:#0d2b1c}
+          h1{font-size:1.4rem;margin-bottom:4px}
+          p{color:#4a6b5a;margin-bottom:20px}
+          table{width:100%;border-collapse:collapse;font-size:0.9rem}
+          th,td{border:1px solid #d4e8dc;padding:8px 12px;text-align:right}
+          th{background:#e8f5ef;text-align:left}
+          td:first-child,th:first-child{text-align:left}
+        </style></head><body>
+        <h1>MY DAILY 400 – Savings Report</h1>
+        <p>Generated ${new Date().toLocaleString('en-LK')} · Lifetime: ${formatLKR(getLifetimeSavings())}</p>
+        <table>
+          <thead><tr><th>Date</th><th>Target</th><th>Saved</th><th>Pending</th><th>Extra</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+        </body></html>
+      `);
+      win.document.close();
+      win.print();
+    }
+
+    async function backupData() {
+      const data = {
+        version: 1,
+        exported: new Date().toISOString(),
+        baseTarget,
+        days: allDays
+      };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `my-daily-400-backup-${getLocalDateKey()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup downloaded');
+    }
+
+    async function restoreData(file) {
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        if (!data.days || !Array.isArray(data.days)) throw new Error('Invalid backup');
+        await dbClear(STORE);
+        for (const d of data.days) {
+          await dbPut(STORE, d);
+        }
+        if (data.baseTarget) {
+          baseTarget = data.baseTarget;
+          await saveSetting('baseTarget', baseTarget);
+          document.getElementById('baseTargetInput').value = baseTarget;
+        }
+        await loadAndRecalculate();
+        updateUI();
+        renderCharts();
+        showToast('Backup restored successfully');
+      } catch (e) {
+        showToast('Restore failed: invalid file');
+        console.error(e);
+      }
+    }
+
+    async function resetAllData() {
+      await dbClear(STORE);
+      allDays = [];
+      todayRecord = {
+        date: todayKey,
+        deposits: [],
+        saved: 0,
+        target: baseTarget,
+        pending: baseTarget,
+        extra: 0
+      };
+      await dbPut(STORE, todayRecord);
+      allDays = [todayRecord];
+      updateUI();
+      renderCharts();
+      document.getElementById('dayDetail').style.display = 'none';
+      showToast('All data reset');
+    }
+
+    // ─── Modals ───
+    function openConfirm(title, message, onConfirm) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      confirmCallback = onConfirm;
+      document.getElementById('confirmModal').classList.add('open');
+    }
+
+    function closeConfirm() {
+      document.getElementById('confirmModal').classList.remove('open');
+      confirmCallback = null;
+    }
+
+    // ─── Event Listeners ───
+    function bindEvents() {
+      // Denomination buttons
+      document.querySelectorAll('.denom-btn[data-amount]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          addDeposit(Number(btn.dataset.amount));
+        });
+      });
+
+      document.getElementById('customAmountBtn').addEventListener('click', () => {
+        document.getElementById('customAmountInput').value = '';
+        document.getElementById('customModal').classList.add('open');
+        setTimeout(() => document.getElementById('customAmountInput').focus(), 100);
+      });
+
+      document.getElementById('customCancel').addEventListener('click', () => {
+        document.getElementById('customModal').classList.remove('open');
+      });
+
+      document.getElementById('customConfirm').addEventListener('click', () => {
+        const val = Number(document.getElementById('customAmountInput').value);
+        if (val > 0) {
+          addDeposit(val);
+          document.getElementById('customModal').classList.remove('open');
+        } else {
+          showToast('Enter a valid amount');
+        }
+      });
+
+      document.getElementById('customAmountInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') document.getElementById('customConfirm').click();
+      });
+
+      document.getElementById('undoBtn').addEventListener('click', undoLastDeposit);
+
+      document.getElementById('resetTodayBtn').addEventListener('click', () => {
+        openConfirm('Reset Today', 'Clear all deposits made today? This cannot be undone.', () => {
+          resetToday();
+          closeConfirm();
+        });
+      });
+
+      // Tabs
+      document.querySelectorAll('.nav-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+          document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+          tab.classList.add('active');
+          document.getElementById('panel-' + tab.dataset.tab).classList.add('active');
+          if (tab.dataset.tab === 'reports') renderCharts();
+        });
+      });
+
+      // Calendar nav
+      document.getElementById('calPrev').addEventListener('click', () => {
+        calMonth--;
+        if (calMonth < 0) { calMonth = 11; calYear--; }
+        renderCalendar();
+        document.getElementById('dayDetail').style.display = 'none';
+      });
+      document.getElementById('calNext').addEventListener('click', () => {
+        calMonth++;
+        if (calMonth > 11) { calMonth = 0; calYear++; }
+        renderCalendar();
+        document.getElementById('dayDetail').style.display = 'none';
+      });
+
+      // Theme
+      document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+      document.getElementById('darkModeToggle').addEventListener('click', toggleTheme);
+
+      // Settings
+      document.getElementById('baseTargetInput').addEventListener('change', async (e) => {
+        const val = Math.max(1, Math.round(Number(e.target.value) || 400));
+        e.target.value = val;
+        baseTarget = val;
+        await saveSetting('baseTarget', val);
+        await loadAndRecalculate();
+        updateUI();
+        showToast('Base target updated to LKR ' + val);
+      });
+
+      document.getElementById('exportCsvBtn').addEventListener('click', exportCSV);
+      document.getElementById('printReportBtn').addEventListener('click', printReport);
+      document.getElementById('backupBtn').addEventListener('click', backupData);
+
+      document.getElementById('restoreBtn').addEventListener('click', () => {
+        document.getElementById('restoreFile').click();
+      });
+      document.getElementById('restoreFile').addEventListener('change', (e) => {
+        if (e.target.files[0]) restoreData(e.target.files[0]);
+        e.target.value = '';
+      });
+
+      document.getElementById('resetAllBtn').addEventListener('click', () => {
+        openConfirm('Reset All Data', 'This will permanently delete every savings record. Are you absolutely sure?', async () => {
+          await resetAllData();
+          closeConfirm();
+        });
+      });
+
+      // Firebase: save config locally and connect. It will auto-connect on later visits.
+      document.getElementById('firebaseConnectBtn').addEventListener('click', async () => {
+        let config;
+        try {
+          config = readFirebaseConfig();
+        } catch (err) {
+          setFirebaseStatus(err.message || 'Invalid Firebase config.');
+          showToast('Could not read Firebase config');
+          return;
+        }
+        if (!validFirebaseConfig(config)) {
+          setFirebaseStatus('Paste a valid Firebase config containing apiKey, authDomain, projectId and appId.');
+          showToast('Paste the complete Firebase config');
+          return;
+        }
+        localStorage.setItem(FIREBASE_CONFIG_KEY, JSON.stringify(config));
+        await startFirebaseConnection(config, false);
+      });
+
+      document.getElementById('firebaseDisconnectBtn').addEventListener('click', async () => {
+        try {
+          if (firebaseAuth) await firebaseAuth.signOut();
+        } catch (e) {
+          console.warn('Firebase sign-out issue:', e);
+        }
+        firebaseApp = null;
+        firebaseAuth = null;
+        firebaseStore = null;
+        localStorage.removeItem(FIREBASE_CONFIG_KEY);
+        document.getElementById('fbConfigPaste').value = '';
+        setFirebaseStatus('Disconnected. Local savings data remains on this device.');
+        showToast('Firebase disconnected');
+      });
+
+      // Confirm modal
+      document.getElementById('confirmCancel').addEventListener('click', closeConfirm);
+      document.getElementById('confirmOk').addEventListener('click', () => {
+        if (confirmCallback) confirmCallback();
+      });
+
+      // Close modals on overlay click
+      document.querySelectorAll('.modal-overlay').forEach(overlay => {
+        overlay.addEventListener('click', (e) => {
+          if (e.target === overlay) {
+            overlay.classList.remove('open');
+          }
+        });
+      });
+
+      // Settings button scrolls to settings tab
+      document.getElementById('settingsBtn').addEventListener('click', () => {
+        document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        document.querySelector('[data-tab="settings"]').classList.add('active');
+        document.getElementById('panel-settings').classList.add('active');
+      });
+
+      // Sticky header border
+      window.addEventListener('scroll', () => {
+        document.getElementById('header').classList.toggle('scrolled', window.scrollY > 10);
+      });
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      if (isDark) {
+        document.documentElement.removeAttribute('data-theme');
+        document.getElementById('darkModeToggle').classList.remove('on');
+        saveSetting('theme', 'light');
+      } else {
+        document.documentElement.setAttribute('data-theme', 'dark');
+        document.getElementById('darkModeToggle').classList.add('on');
+        saveSetting('theme', 'dark');
+      }
+      // Re-render charts with new colors if on reports
+      if (document.getElementById('panel-reports').classList.contains('active')) {
+        renderCharts();
+      }
+    }
+
+    // ─── Init ───
+    async function init() {
+      try {
+        db = await openDB();
+        await loadSettings();
+        await loadAndRecalculate();
+
+        const now = new Date();
+        calYear = now.getFullYear();
+        calMonth = now.getMonth();
+
+        bindEvents();
+        showSavedFirebaseConfig();
+        updateUI();
+        renderCalendar();
+        await autoConnectFirebase();
+      } catch (err) {
+        console.error('Init failed', err);
+        showToast('Failed to initialize app');
+      }
+    }
+
     init();
   </script>
 </body>
